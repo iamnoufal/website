@@ -40,6 +40,7 @@ export default function Navbar() {
           {/* Logo */}
           <TransitionLink
             href="/"
+            aria-label="Noufal Rahman - Home"
             className="flex items-center gap-2 z-50"
             onClick={() => setIsOpen(false)}
           >

@@ -104,20 +104,23 @@ src/
 │   ├── layout.tsx          # Root layout (TransitionProvider, Navbar, PageTransitionWrapper, Subscribe, Footer)
 │   ├── globals.css         # Design tokens, Tailwind config, prose overrides
 │   ├── page.tsx            # Home page (Hero, AtAGlance, FeaturedBlogs)
-│   ├── life/page.tsx       # Life page (SpotifyWidget, RandomFacts, TravelLogs, RecentMovies, Library)
+│   ├── life/page.tsx       # Life page (OfflineMode.exe hero, LifeBento, TravelAtlas, CinemaShelf)
 │   ├── blog/               # Blog listing + [slug] dynamic route
 │   └── docs/page.tsx       # Resume/docs page (About, Experience, Education, Skills, Projects)
 ├── components/
 │   ├── home/               # Hero, AtAGlance, FeaturedBlogs
-│   ├── life/               # RandomFacts, Library, TravelLogs, SpotifyWidget
+│   ├── life/               # LifeBento, SpotifyWidget, NightstandCard, FactDeck, TravelAtlas, CinemaShelf
 │   ├── blog/               # BlogGrid, PrismLoader
 │   ├── layout/             # Navbar, Footer, Subscribe
 │   └── transition/         # TransitionProvider, TransitionLink
 ├── utils/
 │   ├── ghost.ts            # Ghost CMS API client (blog posts)
+│   ├── sheets.ts           # Google Sheets CSV fetcher (travel, movies, library, facts)
+│   ├── indiaCities.ts      # India city coordinate lookup & SVG Mercator projection
 │   ├── spotify.ts          # Spotify auth + currently playing / last played ("use server")
 │   ├── tailwind.ts         # cn() utility (clsx + tailwind-merge)
 │   ├── actions.ts          # Server actions
+│   ├── svg-maps.d.ts       # TypeScript module declaration for @svg-maps/india
 │   └── types.d.ts          # Shared type definitions
 └── actions/                # Server actions
 ```
@@ -161,6 +164,7 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 - **CSS-first tokens**: Colors are defined in `globals.css` as CSS vars, then mapped via `@theme inline` for Tailwind
 - **No ESLint/Prettier** — Biome handles everything
 - **Update everything in SKILL.md**: After making changes to a file or a page, make sure it's updated in the SKILL.md file such that the next agent can understand. No need to update the entire changes as a separate thing. For example, if a new page is added, then the knowledge of the page should be there in the SKILL.md file. If some fixes are done, just check if it's necessary to append to the file or to an existing section and handle accordingly.
+- **Accessibility (a11y)**: Always ensure all links (`<a>`, `<Link>`, `<TransitionLink>`) and icon-only buttons have discernible accessible text (`aria-label` or visible text) and valid `rel="noopener noreferrer"` on external links to satisfy Lighthouse / PageSpeed Insights audits.
 - Always strictly follow the color palette and typography.
 
 ---
@@ -177,15 +181,21 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 ### Spotify API
 - Shows currently playing / last played track on the Life page
 - Auth flow: client credentials with token caching (1-hour expiry)
-- Only 2 files: `src/utils/spotify.ts` (server action with auth + API calls) and `src/components/life/SpotifyWidget.tsx` (self-contained client component, fetches its own data on mount)
-- Dynamically imported on the Life page via `next/dynamic`
+- Only 2 files: `src/utils/spotify.ts` (server action with auth + API calls) and `src/components/life/SpotifyWidget.tsx` (self-contained client Bento card with skeleton + offline fallback, fetches its own data on mount)
+
+### Google Sheets & Life Page (`src/utils/sheets.ts`, `src/app/life/page.tsx`)
+- `LifeBento`: Top Bento pulse with `SpotifyWidget`, `Base Camp` (`Madurai` weekday / `Karur` weekend in `Asia/Kolkata` or active override), `NightstandCard` (1–2 book spotlight with optional `status` & `note`), `FactDeck` (`shuf -n 1 facts.txt` interactive deck), and `Lately` status card
+- `TravelAtlas`: Interactive India SVG map (`@svg-maps/india`) starting tightly focused on hometown Karur with clickable dotted route arcs and off-screen exit badges that smoothly zoom/pan `viewBox` to frame Karur ↔ destination (clicking an active route or Karur zooms back). Trip cards show only the latest date (`latestDate`) with a `Story` pill when linked to Ghost; clicking a story destination reveals a Ghost blog preview card (`TravelStory` fetched via `getPostBySlug` in `life/page.tsx`) linking to `/blog/[slug]`
+- `CinemaShelf`: Minimal cinema recommendations grid with optional `note` (`cols[3]`) & `tag` (`cols[4]`) and inline YouTube trailer modal (`youtube-nocookie.com`)
 
 ### Image Sources (next.config.ts remote patterns)
 - `digitalpress.fra1.cdn.digitaloceanspaces.com` — Ghost CMS images
 - `images.unsplash.com` — Unsplash
 - `lh3.googleusercontent.com` — Google profile images
 - `i.scdn.co` — Spotify album art
-- `covers.openlibrary.org` — Book covers (Library section)
+- `*-amazon.com` — Amazon media
+- `img.youtube.com` — YouTube trailer thumbnails
+- `covers.openlibrary.org` — Book covers (Nightstand card)
 
 ### Commit instructions
 - Add single line commit texts

@@ -1,60 +1,42 @@
 "use client";
 
-import { getCurrentlyPlaying } from "@/utils/spotify";
 import { motion } from "framer-motion";
-import { ExternalLink, Music } from "lucide-react";
+import { Disc3, ExternalLink, Music } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getCurrentlyPlaying } from "@/utils/spotify";
 
-function MarqueeText({
-  text,
-  className,
-}: {
-  text: string;
-  className?: string;
-}) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLSpanElement | null>(null);
-  const [shouldMarquee, setShouldMarquee] = useState(false);
-
-  useEffect(() => {
-    const checkOverflow = () => {
-      if (!containerRef.current || !contentRef.current) return;
-      setShouldMarquee(
-        contentRef.current.scrollWidth > containerRef.current.clientWidth,
-      );
-    };
-
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-
-    return () => {
-      window.removeEventListener("resize", checkOverflow);
-    };
-  }, [text]);
-
-  if (!shouldMarquee) {
-    return (
-      <div ref={containerRef} className={`overflow-hidden ${className || ""}`}>
-        <span ref={contentRef} className="truncate block">
-          {text}
-        </span>
-      </div>
-    );
-  }
+function EqualizerBars() {
+  const bars = [
+    { id: "eq-1", heights: ["30%", "95%", "45%", "80%", "30%"], duration: 0.9 },
+    {
+      id: "eq-2",
+      heights: ["65%", "35%", "100%", "50%", "65%"],
+      duration: 0.75,
+    },
+    {
+      id: "eq-3",
+      heights: ["40%", "85%", "30%", "95%", "40%"],
+      duration: 1.05,
+    },
+  ];
 
   return (
-    <div ref={containerRef} className={`overflow-hidden ${className || ""}`}>
-      <div className="flex min-w-full animate-[marquee_12s_linear_infinite] whitespace-nowrap">
-        <span ref={contentRef} className="pr-8">
-          {text}
-        </span>
-        <span aria-hidden className="pr-8">
-          {text}
-        </span>
-      </div>
-    </div>
+    <span className="inline-flex items-end gap-0.5 h-3" aria-hidden="true">
+      {bars.map((bar) => (
+        <motion.span
+          key={bar.id}
+          className="w-0.5 rounded-full bg-primary"
+          animate={{ height: bar.heights }}
+          transition={{
+            duration: bar.duration,
+            repeat: Number.POSITIVE_INFINITY,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -63,22 +45,17 @@ export default function SpotifyWidget() {
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [lastFetchTime, setLastFetchTime] = useState<number>(Date.now());
   const [isLoading, setIsLoading] = useState(true);
-  const [bottomReleaseOffset, setBottomReleaseOffset] = useState(0);
 
-  // Use a single timer for all updates to reduce memory overhead
   const masterTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const isComponentMounted = useRef(true);
 
-  // Calculate real-time progress
   const calculateCurrentTime = useCallback(() => {
-    if (!spotifyData?.is_playing || !spotifyData.current_time)
+    if (!spotifyData?.is_playing || !spotifyData.current_time) {
       return spotifyData?.current_time || 0;
-
+    }
     const timeSinceLastFetch = Date.now() - lastFetchTime;
     return (spotifyData.current_time || 0) + timeSinceLastFetch;
   }, [spotifyData, lastFetchTime]);
 
-  // Refresh data from API with error handling
   const refreshData = useCallback(async () => {
     try {
       const data = await getCurrentlyPlaying();
@@ -92,28 +69,37 @@ export default function SpotifyWidget() {
     }
   }, []);
 
-  // Fetch initial data on mount
   useEffect(() => {
+    let active = true;
+
     const fetchInitialData = async () => {
       try {
         const data = await getCurrentlyPlaying();
+        if (!active) return;
         setSpotifyData(data);
+        if (data?.current_time) {
+          setCurrentTime(data.current_time);
+          setLastFetchTime(Date.now());
+        }
       } catch (error) {
         console.error("Failed to fetch initial Spotify data:", error);
-        setSpotifyData(null);
+        if (active) setSpotifyData(null);
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
-    const timeoutId = setTimeout(fetchInitialData, 100);
-    return () => clearTimeout(timeoutId);
+    const timeoutId = setTimeout(fetchInitialData, 80);
+    return () => {
+      active = false;
+      clearTimeout(timeoutId);
+    };
   }, []);
 
-  // Single master timer - only runs when song is actually playing
   useEffect(() => {
     if (masterTimerRef.current) {
       clearInterval(masterTimerRef.current);
+      masterTimerRef.current = null;
     }
 
     if (spotifyData?.is_playing) {
@@ -121,7 +107,7 @@ export default function SpotifyWidget() {
         const newCurrentTime = calculateCurrentTime();
         setCurrentTime(newCurrentTime);
 
-        if (newCurrentTime >= (spotifyData.duration || 0)) {
+        if (spotifyData.duration && newCurrentTime >= spotifyData.duration) {
           refreshData();
         }
       }, 1000);
@@ -140,66 +126,76 @@ export default function SpotifyWidget() {
     refreshData,
   ]);
 
-  // Initialize current time
-  useEffect(() => {
-    if (spotifyData?.current_time) {
-      setCurrentTime(spotifyData.current_time);
-      setLastFetchTime(Date.now());
-    }
-  }, [spotifyData?.current_time]);
-
-  // Component unmount cleanup
-  useEffect(() => {
-    return () => {
-      isComponentMounted.current = false;
-      if (masterTimerRef.current) {
-        clearInterval(masterTimerRef.current);
-      }
-    };
-  }, []);
-
-  // Keep the mobile widget docked to viewport bottom until the page end is reached.
-  useEffect(() => {
-    const updateBottomReleaseOffset = () => {
-      const doc = document.documentElement;
-      const pageRoot = document.getElementById("life-page-root");
-      const viewportBottom = window.scrollY + window.innerHeight;
-      const pageBottom = pageRoot
-        ? pageRoot.getBoundingClientRect().bottom + window.scrollY
-        : doc.scrollHeight;
-      const releaseThreshold = 120;
-      const releaseStart = pageBottom - releaseThreshold;
-      const overlap = Math.max(0, viewportBottom - releaseStart);
-
-      setBottomReleaseOffset(overlap);
-    };
-
-    updateBottomReleaseOffset();
-    window.addEventListener("scroll", updateBottomReleaseOffset, {
-      passive: true,
-    });
-    window.addEventListener("resize", updateBottomReleaseOffset);
-
-    return () => {
-      window.removeEventListener("scroll", updateBottomReleaseOffset);
-      window.removeEventListener("resize", updateBottomReleaseOffset);
-    };
-  }, []);
-
   const formatTime = (ms: number) => {
     const minutes = Math.floor(ms / 60000);
     const seconds = Math.floor((ms % 60000) / 1000);
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   };
 
-  // Loading state
   if (isLoading) {
-    return null;
+    return (
+      <section
+        aria-busy="true"
+        aria-label="Loading Spotify playback status"
+        className="h-full min-h-[192px] rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between"
+      >
+        <div className="flex items-center justify-between">
+          <div className="h-3 w-28 rounded-full bg-white/10 animate-pulse" />
+          <div className="h-4 w-16 rounded-full bg-white/5 animate-pulse" />
+        </div>
+        <div className="flex items-center gap-4 my-4">
+          <div className="h-16 w-16 rounded-xl bg-white/10 animate-pulse shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 w-3/4 rounded bg-white/10 animate-pulse" />
+            <div className="h-3 w-1/2 rounded bg-white/5 animate-pulse" />
+            <div className="h-2.5 w-2/3 rounded bg-white/5 animate-pulse" />
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <div className="h-1 w-full rounded-full bg-white/5 animate-pulse" />
+          <div className="flex justify-between">
+            <div className="h-2.5 w-8 rounded bg-white/5 animate-pulse" />
+            <div className="h-2.5 w-8 rounded bg-white/5 animate-pulse" />
+          </div>
+        </div>
+      </section>
+    );
   }
 
-  // No data / Error state
   if (!spotifyData || spotifyData.is_playing === null) {
-    return null;
+    return (
+      <div className="h-full min-h-[192px] rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-text-muted/40" />
+            <span className="text-[11px] font-semibold tracking-wider uppercase text-text-muted">
+              Audio Offline
+            </span>
+          </div>
+          <span className="font-mono text-[11px] text-text-muted/60">
+            /dev/spotify
+          </span>
+        </div>
+
+        <div className="flex items-center gap-4 my-4">
+          <div className="h-16 w-16 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+            <Disc3 className="h-7 w-7 text-text-muted/60" />
+          </div>
+          <div>
+            <p className="font-heading font-bold text-base text-white">
+              Quiet hours right now
+            </p>
+            <p className="text-xs text-text-muted mt-1 leading-relaxed">
+              Spotify playback is idle or resting between playlists.
+            </p>
+          </div>
+        </div>
+
+        <div className="text-[11px] font-mono text-text-muted/60">
+          status: standing by
+        </div>
+      </div>
+    );
   }
 
   const statusText = spotifyData.is_playing ? "Now Playing" : "Last Played";
@@ -211,145 +207,116 @@ export default function SpotifyWidget() {
     : 0;
 
   return (
-    <>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="relative hidden lg:block w-[320px] bg-surface/80 backdrop-blur-xl border border-border rounded-3xl p-4 shadow-2xl transition-all hover:border-primary/30 hover:shadow-[0_0_30px_rgba(79,255,176,0.15)] group"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-            </span>
-            <span className="text-[10px] font-bold tracking-widest uppercase text-primary">
-              {statusText}
-            </span>
-          </div>
-          <Music size={14} className="text-text-muted/50" />
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="h-full min-h-[192px] rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between transition-all hover:border-primary/30 hover:shadow-[0_0_30px_rgba(79,255,176,0.08)] group"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          {spotifyData.is_playing ? (
+            <EqualizerBars />
+          ) : (
+            <span className="h-2 w-2 rounded-full bg-primary/60" />
+          )}
+          <span className="text-[11px] font-bold tracking-widest uppercase text-primary">
+            {statusText}
+          </span>
         </div>
+        <span className="font-mono text-[11px] text-text-muted/60">
+          /dev/spotify
+        </span>
+      </div>
 
-        <div className="flex gap-3">
-          {/* Album Art */}
-          <div className="relative h-16 w-16 shrink-0">
-            <div className="relative h-full w-full rounded-xl overflow-hidden shadow-lg border border-white/5 z-10">
-              {spotifyData.album_art ? (
-                <Image
-                  src={spotifyData.album_art}
-                  alt={spotifyData.album || "Album Art"}
-                  fill
-                  sizes="64px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="w-full h-full bg-surface flex items-center justify-center">
-                  <Music className="text-text-muted" size={20} />
-                </div>
-              )}
-            </div>
-
-            {/* Spinning Ring */}
-            {spotifyData.is_playing && (
-              <motion.div
-                className="absolute -inset-2 border border-primary/30 rounded-[20px] pointer-events-none z-0"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
+      {/* Track Info */}
+      <div className="flex items-center gap-3.5 my-4">
+        <div className="relative h-16 w-16 shrink-0">
+          <div className="relative h-full w-full rounded-xl overflow-hidden shadow-lg border border-white/10 z-10">
+            {spotifyData.album_art ? (
+              <Image
+                src={spotifyData.album_art}
+                alt={spotifyData.album || "Album Art"}
+                fill
+                sizes="64px"
+                className="object-cover"
               />
+            ) : (
+              <div className="w-full h-full bg-surface flex items-center justify-center">
+                <Music className="text-text-muted" size={20} />
+              </div>
             )}
           </div>
 
-          {/* Info */}
-          <div className="flex-1 min-w-0 flex flex-col justify-center">
-            <Link
-              href={spotifyData.url || "#"}
-              target="_blank"
-              className="group/text"
-            >
-              <h3 className="text-base font-bold font-heading text-text-main truncate mb-0.5 group-hover/text:text-primary transition-colors">
-                {spotifyData.title}
-              </h3>
-            </Link>
-            <p className="text-xs text-text-muted truncate mb-0.5">
-              {spotifyData.artist}
-            </p>
-            <p className="text-[10px] text-text-muted/60 truncate">
-              {spotifyData.album}
-            </p>
-          </div>
-
-          <Link
-            href={spotifyData.url || "#"}
-            target="_blank"
-            className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-text-main transition-colors self-center shrink-0"
-          >
-            <ExternalLink size={14} />
-          </Link>
-        </div>
-
-        {/* Progress */}
-        <div className="mt-3">
-          <div className="w-full bg-white/5 rounded-full h-1 overflow-hidden mb-1.5">
+          {spotifyData.is_playing && (
             <motion.div
-              className="bg-primary h-full rounded-full shadow-[0_0_10px_rgba(79,255,176,0.5)]"
-              style={{ width: `${progressPercentage}%` }}
-              layoutId="progress"
+              className="absolute -inset-1.5 border border-primary/30 rounded-2xl pointer-events-none z-0"
+              animate={{ rotate: 360 }}
+              transition={{
+                duration: 10,
+                repeat: Number.POSITIVE_INFINITY,
+                ease: "linear",
+              }}
             />
-          </div>
-          <div className="flex justify-between text-[10px] font-medium text-text-muted font-sans">
-            <span>{formatTime(displayCurrentTime)}</span>
-            <span>{formatTime(spotifyData.duration || 0)}</span>
-          </div>
+          )}
         </div>
-      </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="fixed left-3 right-3 z-40 lg:hidden"
-        style={{ bottom: `${12 + bottomReleaseOffset}px` }}
-      >
-        <div className="rounded-full border border-border bg-surface/90 backdrop-blur-xl px-3 py-2.5 shadow-xl">
-          <div className="flex items-center gap-3">
-            <div className="relative h-11 w-11 shrink-0">
-              <div className="relative h-full w-full rounded-full overflow-hidden border border-white/10">
-                {spotifyData.album_art ? (
-                  <Image
-                    src={spotifyData.album_art}
-                    alt={spotifyData.album || "Album Art"}
-                    fill
-                    sizes="44px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-surface flex items-center justify-center">
-                    <Music className="text-text-muted" size={16} />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] uppercase tracking-widest text-primary mb-0.5">
-                {statusText}
-              </p>
-              <MarqueeText
-                text={`${spotifyData.title || "Unknown"} • ${spotifyData.artist || "Unknown Artist"}`}
-                className="text-sm font-semibold font-heading text-text-main"
-              />
-            </div>
-
-            <Link
-              href={spotifyData.url || "#"}
-              target="_blank"
-              className="h-8 w-8 rounded-full bg-white/5 hover:bg-white/10 transition-colors text-text-main flex items-center justify-center shrink-0"
-            >
-              <ExternalLink size={13} />
-            </Link>
-          </div>
+        <div className="flex-1 min-w-0">
+          <Link
+            href={spotifyData.url || "https://open.spotify.com"}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={
+              spotifyData.title
+                ? `Listen to ${spotifyData.title} on Spotify`
+                : "Listen on Spotify"
+            }
+            className="group/text block"
+          >
+            <h3 className="text-base font-bold font-heading text-white truncate mb-0.5 group-hover/text:text-primary transition-colors">
+              {spotifyData.title}
+            </h3>
+          </Link>
+          <p className="text-xs text-text-muted truncate mb-0.5">
+            {spotifyData.artist}
+          </p>
+          <p className="text-[11px] text-text-muted/60 truncate">
+            {spotifyData.album}
+          </p>
         </div>
-      </motion.div>
-    </>
+
+        <Link
+          href={spotifyData.url || "https://open.spotify.com"}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={
+            spotifyData.title
+              ? `Open ${spotifyData.title} in Spotify`
+              : "Open in Spotify"
+          }
+          className="h-8 w-8 rounded-full bg-white/5 hover:bg-primary/15 border border-white/10 hover:border-primary/30 text-text-muted hover:text-primary transition-colors flex items-center justify-center shrink-0"
+        >
+          <ExternalLink size={14} />
+        </Link>
+      </div>
+
+      {/* Progress */}
+      <div>
+        <div className="w-full bg-white/10 rounded-full h-1 overflow-hidden mb-1.5">
+          <motion.div
+            className="bg-primary h-full rounded-full shadow-[0_0_10px_rgba(79,255,176,0.5)]"
+            style={{ width: `${progressPercentage}%` }}
+            layoutId="spotify-progress"
+          />
+        </div>
+        <div className="flex justify-between text-[11px] font-mono text-text-muted/80">
+          <span>
+            {spotifyData.is_playing ? formatTime(displayCurrentTime) : "recent"}
+          </span>
+          <span>{formatTime(spotifyData.duration || 0)}</span>
+        </div>
+      </div>
+    </motion.div>
   );
 }

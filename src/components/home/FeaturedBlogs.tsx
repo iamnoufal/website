@@ -33,6 +33,7 @@ export default function FeaturedBlogs({ posts }: { posts: PostSchema[] }) {
           >
             <TransitionLink
               href="/blog"
+              aria-label="View all blog posts"
               className="group inline-flex items-center text-sm font-semibold text-white hover:text-primary transition-colors"
             >
               View all posts
@@ -67,7 +68,10 @@ export default function FeaturedBlogs({ posts }: { posts: PostSchema[] }) {
                 </div>
 
                 <h3 className="mb-3 font-heading text-xl font-bold text-white group-hover:text-primary transition-colors">
-                  <TransitionLink href={`/blog/${post.slug}`}>
+                  <TransitionLink
+                    href={`/blog/${post.slug}`}
+                    aria-label={post.title}
+                  >
                     <span className="absolute inset-0" />
                     {post.title}
                   </TransitionLink>

@@ -1,4 +1,4 @@
-import { Github, Instagram, Linkedin, Mail, Twitter } from "lucide-react";
+import { Github, Instagram, Linkedin, Mail } from "lucide-react";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -23,6 +23,7 @@ export default function Footer() {
               href="https://github.com/iamnoufal"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="GitHub profile"
               className="group rounded-full bg-white/5 p-2 transition-colors hover:bg-white/10"
             >
               <Github className="h-5 w-5 text-text-muted transition-colors group-hover:text-white" />
@@ -31,6 +32,7 @@ export default function Footer() {
               href="https://instagram.com/_iam_noufal"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Instagram profile"
               className="group rounded-full bg-white/5 p-2 transition-colors hover:bg-white/10"
             >
               <Instagram className="h-5 w-5 text-text-muted transition-colors group-hover:text-pink-600" />
@@ -39,12 +41,14 @@ export default function Footer() {
               href="https://linkedin.com/in/iamnoufal"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="LinkedIn profile"
               className="group rounded-full bg-white/5 p-2 transition-colors hover:bg-white/10"
             >
               <Linkedin className="h-5 w-5 text-text-muted transition-colors group-hover:text-blue-600" />
             </a>
             <a
               href="mailto:iam@noufal.dev"
+              aria-label="Send email to iam@noufal.dev"
               className="group rounded-full bg-white/5 p-2 transition-colors hover:bg-white/10"
             >
               <Mail className="h-5 w-5 text-text-muted transition-colors group-hover:text-secondary" />
