@@ -161,6 +161,7 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 - **Tailwind v4 syntax**: Use `bg-linear-to-r` instead of `bg-gradient-to-r`
 - **CSS-first tokens**: Colors are defined in `globals.css` as CSS vars, then mapped via `@theme inline` for Tailwind
 - **No ESLint/Prettier** — Biome handles everything
+- **Minimal comments**: Don't add unnecessary JSDoc or explanatory comments; keep only linter directives or genuinely non-obvious invariants
 - **Update everything in SKILL.md**: After making changes to a file or a page, make sure it's updated in the SKILL.md file such that the next agent can understand. No need to update the entire changes as a separate thing. For example, if a new page is added, then the knowledge of the page should be there in the SKILL.md file. If some fixes are done, just check if it's necessary to append to the file or to an existing section and handle accordingly.
 - Always strictly follow the color palette and typography.
 

@@ -1,10 +1,5 @@
 const CANONICAL_PROD_URL = "https://noufal.dev";
 
-/**
- * Returns the normalized canonical site origin without a trailing slash.
- * Ensures production canonicals, sitemaps, and robots never emit redirecting
- * subdomains (www/v3), http://, or local dev hosts.
- */
 export function getSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!raw) return CANONICAL_PROD_URL;

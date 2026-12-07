@@ -53,8 +53,6 @@ const ghostContentAPI = async (
     }
   }
 
-  // Propagate outages/non-404 errors instead of returning null so ISR retains
-  // stale content and crawlers do not treat temporary errors as 404s.
   throw lastError instanceof Error
     ? lastError
     : new Error("Ghost Content API request failed");
