@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import Library from "@/components/life/Library";
 import PhotoGallery from "@/components/life/PhotoGallery";
 import RandomFacts from "@/components/life/RandomFacts";
@@ -9,18 +11,20 @@ import {
   getRecentMovies,
   getTravelLogs,
 } from "@/utils/sheets";
-import type { Metadata } from "next";
-import dynamic from "next/dynamic";
+import { SITE_URL } from "@/utils/site";
 
 export const metadata: Metadata = {
   title: "Life",
   description:
     "OfflineMode.exe — A glimpse into my world beyond code. Random facts, travel logs, reading list, and what I'm currently listening to.",
+  alternates: {
+    canonical: "/life",
+  },
   openGraph: {
     title: "Life | Noufal Rahman",
     description:
       "A glimpse into my world beyond code. Random facts, travel logs, reading list, and what I'm currently listening to.",
-    url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://noufal.dev"}/life`,
+    url: `${SITE_URL}/life`,
   },
 };
 

@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
-import { getPosts } from "@/utils/ghost";
 import { BlogGrid } from "@/components/blog/BlogGrid";
+import { getPosts } from "@/utils/ghost";
+import { SITE_URL } from "@/utils/site";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Blog",
   description:
     "Thoughts on technology, life, and everything in between. Insights, tutorials, and stories from my journey as a developer.",
+  alternates: {
+    canonical: "/blog",
+  },
   openGraph: {
     title: "Blog | Noufal Rahman",
     description:
       "Thoughts on technology, life, and everything in between. Insights, tutorials, and stories from my journey.",
-    url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://noufal.dev"}/blog`,
+    url: `${SITE_URL}/blog`,
   },
 };
 

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Outfit, Manrope } from "next/font/google";
+import { Manrope, Outfit } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
+import Script from "next/script";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
-import Subscribe from "@/components/layout/Subscribe";
 import SmoothScroll from "@/components/layout/SmoothScroll";
+import Subscribe from "@/components/layout/Subscribe";
 import TransitionProvider from "@/components/transition/TransitionProvider";
-import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
+
+import { SITE_URL } from "@/utils/site";
 
 const manrope = Manrope({
   variable: "--font-body",
@@ -19,7 +21,36 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://noufal.dev";
+const siteUrl = SITE_URL;
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${siteUrl}/#person`,
+      name: "Noufal Rahman",
+      url: siteUrl,
+      jobTitle: "Full Stack Developer",
+      worksFor: {
+        "@type": "Organization",
+        name: "Zoho Corporation",
+      },
+      sameAs: [
+        "https://github.com/iamnoufal",
+        "https://linkedin.com/in/iamnoufal",
+        "https://instagram.com/_iam_noufal",
+      ],
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      name: "Noufal Rahman",
+      url: siteUrl,
+      publisher: { "@id": `${siteUrl}/#person` },
+    },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -110,6 +141,13 @@ export default function RootLayout({
           </TransitionProvider>
         </SmoothScroll>
         <Analytics />
+        <script
+          type="application/ld+json"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: Safe serialized JSON-LD structured data
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
       </body>
     </html>
   );
