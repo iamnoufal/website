@@ -29,6 +29,7 @@ export function BlogGrid({ posts }: BlogGridProps) {
         >
           <TransitionLink
             href={`/blog/${post.slug}`}
+            aria-label={`Read article: ${post.title}`}
             className="group flex flex-col h-full bg-surface border border-white/5 rounded-2xl overflow-hidden hover:border-primary/50 hover:bg-surface-glass hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/10 transition-all duration-300"
           >
             {/* Image Container */}

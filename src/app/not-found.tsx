@@ -91,13 +91,16 @@ export default function NotFound() {
         >
           <Link
             href="/"
+            aria-label="Go to home page"
             className="inline-flex items-center gap-2 text-sm font-medium text-background bg-primary hover:bg-primary-hover px-6 py-3 rounded-full transition-colors"
           >
             <Home className="w-4 h-4" />
             Go Home
           </Link>
           <button
+            type="button"
             onClick={() => window.history.back()}
+            aria-label="Go back to previous page"
             className="inline-flex items-center gap-2 text-sm font-medium text-text-muted border border-white/10 bg-white/5 px-6 py-3 rounded-full hover:bg-white/10 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />

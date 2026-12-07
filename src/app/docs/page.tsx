@@ -170,6 +170,7 @@ export default function DocsPage() {
           <div className="flex flex-wrap gap-3 mt-6">
             <Link
               href="mailto:iam@noufal.dev"
+              aria-label="Send email to iam@noufal.dev"
               className="inline-flex items-center gap-2 text-sm text-primary border border-primary/30 bg-primary/10 px-4 py-2 rounded-full hover:bg-primary/20 transition-colors"
             >
               iam@noufal.dev <ArrowUpRight className="w-3.5 h-3.5" />
@@ -177,6 +178,8 @@ export default function DocsPage() {
             <Link
               href="https://github.com/iamnoufal"
               target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
               className="inline-flex items-center gap-2 text-sm text-text-muted border border-white/10 bg-white/5 px-4 py-2 rounded-full hover:bg-white/10 transition-colors"
             >
               GitHub <ArrowUpRight className="w-3.5 h-3.5" />
@@ -184,6 +187,8 @@ export default function DocsPage() {
             <Link
               href="https://linkedin.com/in/iamnoufal"
               target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile"
               className="inline-flex items-center gap-2 text-sm text-text-muted border border-white/10 bg-white/5 px-4 py-2 rounded-full hover:bg-white/10 transition-colors"
             >
               LinkedIn <ArrowUpRight className="w-3.5 h-3.5" />
@@ -369,6 +374,8 @@ export default function DocsPage() {
                       <Link
                         href={project.link}
                         target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Visit ${project.title}`}
                         className="text-text-muted hover:text-primary transition-colors shrink-0 ml-4"
                       >
                         <ArrowUpRight className="w-5 h-5" />

@@ -47,11 +47,23 @@ interface FlowData {
 interface TravelLog {
   location: string;
   latestDate: string;
+  coords?: {
+    lat: number;
+    lng: number;
+  };
   visits: {
     date: string;
     status: string;
     link?: string;
   }[];
+}
+
+interface TravelStory {
+  slug: string;
+  title: string;
+  excerpt: string;
+  feature_image?: string;
+  reading_time?: number;
 }
 
 interface CurrentLocation {
@@ -63,6 +75,8 @@ interface Movie {
   title: string;
   year: string;
   youtubeId: string;
+  note?: string;
+  tag?: string;
 }
 
 interface Book {
@@ -70,6 +84,8 @@ interface Book {
   author: string;
   cover: string;
   rating: number;
+  status?: string;
+  note?: string;
 }
 
 interface Fact {
