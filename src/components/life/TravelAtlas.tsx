@@ -229,7 +229,7 @@ function DestinationStoryCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[10px] font-medium text-primary mb-1">
+          <div className="flex items-center gap-2 text-[11px] font-medium text-primary mb-1">
             <span className="inline-flex items-center gap-1 uppercase tracking-wider">
               <BookText className="h-3 w-3" />
               <span>Story</span>
@@ -271,7 +271,7 @@ function DestinationStoryCard({
           <BookText className="h-4 w-4 text-primary" />
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
             Travel Story
           </p>
           <p className="text-sm font-heading font-bold text-white group-hover:text-primary transition-colors truncate">
@@ -308,6 +308,48 @@ function DestinationStoryCard({
   );
 }
 
+function MapPinLabel({
+  label,
+  x,
+  y,
+  bounds,
+  variant,
+}: {
+  label: string;
+  x: number;
+  y: number;
+  bounds: MapBounds;
+  variant: "active" | "hometown" | "anchor";
+}) {
+  if (!isPointInBounds(x, y, bounds, 1)) return null;
+
+  const leftPct = ((x - bounds.x) / bounds.w) * 100;
+  const topPct = ((y - bounds.y) / bounds.h) * 100;
+  const flipLeft = leftPct > 65;
+
+  const variantClasses =
+    variant === "active"
+      ? "z-20 bg-background/90 border-primary/40 text-white font-bold"
+      : variant === "hometown"
+        ? "z-10 bg-background/85 border-accent/30 text-accent font-bold"
+        : "z-10 bg-background/85 border-white/10 text-text-muted font-semibold";
+
+  return (
+    <span
+      style={{
+        left: `${leftPct}%`,
+        top: `${topPct}%`,
+        transform: flipLeft
+          ? "translate(calc(-100% - 10px), -50%)"
+          : "translate(10px, -50%)",
+      }}
+      className={`pointer-events-none absolute select-none whitespace-nowrap rounded px-1.5 py-0.5 text-xs border backdrop-blur-xs shadow-sm ${variantClasses}`}
+    >
+      {label}
+    </span>
+  );
+}
+
 export default function TravelAtlas({
   logs,
   currentLocation,
@@ -336,9 +378,24 @@ export default function TravelAtlas({
   const [cameraBounds, setCameraBounds] =
     useState<MapBounds>(KARUR_FOCUS_BOUNDS);
   const [showAllLogs, setShowAllLogs] = useState(false);
+  const [mapWidthPx, setMapWidthPx] = useState<number>(612);
 
+  const mapViewportRef = useRef<HTMLDivElement>(null);
   const boundsRef = useRef<MapBounds>(KARUR_FOCUS_BOUNDS);
   boundsRef.current = cameraBounds;
+
+  useEffect(() => {
+    const el = mapViewportRef.current;
+    if (!el) return;
+    const updateWidth = () => {
+      const width = el.getBoundingClientRect().width;
+      if (width > 0) setMapWidthPx(width);
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const hometownPin = BASE_ANCHORS[0];
 
@@ -417,7 +474,7 @@ export default function TravelAtlas({
     ? resolvedLogs
     : resolvedLogs.slice(0, INITIAL_VISIBLE_COUNT);
 
-  const zoomScale = cameraBounds.w / INDIA_CONTENT_BOUNDS.w;
+  const zoomScale = cameraBounds.w / Math.max(mapWidthPx, 280);
   const activeViewBox = `${cameraBounds.x.toFixed(2)} ${cameraBounds.y.toFixed(2)} ${cameraBounds.w.toFixed(2)} ${cameraBounds.h.toFixed(2)}`;
 
   const handleFocusKarur = () => {
@@ -483,12 +540,12 @@ export default function TravelAtlas({
         if (!exitPt) return null;
 
         const leftPct = Math.max(
-          8,
-          Math.min(92, ((exitPt.x - cameraBounds.x) / cameraBounds.w) * 100),
+          5,
+          Math.min(95, ((exitPt.x - cameraBounds.x) / cameraBounds.w) * 100),
         );
         const topPct = Math.max(
-          6,
-          Math.min(94, ((exitPt.y - cameraBounds.y) / cameraBounds.h) * 100),
+          5,
+          Math.min(95, ((exitPt.y - cameraBounds.y) / cameraBounds.h) * 100),
         );
 
         return {
@@ -498,6 +555,36 @@ export default function TravelAtlas({
         };
       })
       .filter((b): b is NonNullable<typeof b> => b !== null);
+
+    const widthPx = Math.max(mapWidthPx, 280);
+    const heightPx = widthPx / VIEW_ASPECT;
+    const pinClearancePct = (32 / heightPx) * 100;
+
+    const getBadgeRect = (
+      leftPct: number,
+      topPct: number,
+      locations: string[],
+    ) => {
+      const label =
+        locations.length > 1
+          ? `${locations[0]} +${locations.length - 1}`
+          : locations[0];
+      const w = Math.max(64, label.length * 7.4 + 34);
+      const h = 26;
+      const left = (leftPct / 100) * Math.max(0, widthPx - w);
+      const top = (topPct / 100) * Math.max(0, heightPx - h);
+      return { left, right: left + w, top, bottom: top + h };
+    };
+
+    const rectsOverlap = (
+      a: ReturnType<typeof getBadgeRect>,
+      b: ReturnType<typeof getBadgeRect>,
+      gap = 8,
+    ) =>
+      a.left < b.right + gap &&
+      a.right + gap > b.left &&
+      a.top < b.bottom + gap &&
+      a.bottom + gap > b.top;
 
     const clusters: {
       locations: string[];
@@ -511,19 +598,23 @@ export default function TravelAtlas({
 
       const nearestPin = inBoundsPins.find(
         (p) =>
-          Math.abs(p.leftPct - adjLeft) < 11 && Math.abs(p.topPct - adjTop) < 7,
+          (Math.abs(p.leftPct - adjLeft) / 100) * widthPx < 84 &&
+          (Math.abs(p.topPct - adjTop) / 100) * heightPx < 30,
       );
       if (nearestPin) {
         if (adjTop <= nearestPin.topPct) {
-          adjTop = Math.max(4.5, nearestPin.topPct - 8);
+          adjTop = Math.max(4.5, nearestPin.topPct - pinClearancePct);
         } else {
-          adjTop = Math.min(95.5, nearestPin.topPct + 8);
+          adjTop = Math.min(95.5, nearestPin.topPct + pinClearancePct);
         }
       }
 
-      const existing = clusters.find(
-        (c) =>
-          Math.abs(c.leftPct - adjLeft) < 16 && Math.abs(c.topPct - adjTop) < 8,
+      const candidateRect = getBadgeRect(adjLeft, adjTop, [badge.location]);
+      const existing = clusters.find((c) =>
+        rectsOverlap(
+          getBadgeRect(c.leftPct, c.topPct, c.locations),
+          candidateRect,
+        ),
       );
       if (existing) {
         existing.locations.push(badge.location);
@@ -536,8 +627,34 @@ export default function TravelAtlas({
       }
     }
 
+    let merged = true;
+    while (merged) {
+      merged = false;
+      for (let i = 0; i < clusters.length; i++) {
+        for (let j = i + 1; j < clusters.length; j++) {
+          const rectA = getBadgeRect(
+            clusters[i].leftPct,
+            clusters[i].topPct,
+            clusters[i].locations,
+          );
+          const rectB = getBadgeRect(
+            clusters[j].leftPct,
+            clusters[j].topPct,
+            clusters[j].locations,
+          );
+          if (rectsOverlap(rectA, rectB)) {
+            clusters[i].locations.push(...clusters[j].locations);
+            clusters.splice(j, 1);
+            merged = true;
+            break;
+          }
+        }
+        if (merged) break;
+      }
+    }
+
     return clusters;
-  }, [mapPins, cameraBounds, hometownPin]);
+  }, [mapPins, cameraBounds, hometownPin, mapWidthPx]);
 
   const cameraLabel =
     cameraMode === "route" && selectedLocation.toLowerCase() !== "karur"
@@ -556,7 +673,7 @@ export default function TravelAtlas({
             <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Travel Atlas
             </h2>
-            <p className="text-xs font-mono text-text-muted mt-1">
+            <p className="text-xs sm:text-sm font-mono text-text-muted mt-1">
               tail -f gps_logs · click any dotted route or city to zoom
             </p>
           </div>
@@ -582,17 +699,20 @@ export default function TravelAtlas({
       {/* Split Atlas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Interactive India SVG Map */}
-        <div className="lg:col-span-7 lg:sticky lg:top-20 rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-5 relative overflow-hidden">
+        <div className="lg:col-span-7 lg:sticky lg:top-20 rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-3 sm:p-5 relative overflow-hidden">
           {/* Map Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 relative z-10">
-            <div className="flex items-center gap-2 text-xs text-text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3 sm:mb-4 relative z-10">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-text-muted">
               <Compass className="h-3.5 w-3.5 text-primary" />
               <span className="text-white font-medium">{cameraLabel}</span>
             </div>
           </div>
 
           {/* SVG Canvas - Fits full width of parent container */}
-          <div className="relative w-full aspect-[6/5] rounded-xl bg-background/40 border border-white/5 overflow-hidden">
+          <div
+            ref={mapViewportRef}
+            className="relative w-full aspect-[6/5] rounded-xl bg-background/40 border border-white/5 overflow-hidden"
+          >
             {/* Subtle background radial glow */}
             <div
               className="absolute inset-0 pointer-events-none"
@@ -722,16 +842,6 @@ export default function TravelAtlas({
                         stroke="#80FFCE"
                         strokeWidth={1.8 * zoomScale}
                       />
-                      <text
-                        x={7 * zoomScale}
-                        y={3 * zoomScale}
-                        fill="#9FBCCF"
-                        fontSize={10 * zoomScale}
-                        fontWeight={600}
-                        className="select-none"
-                      >
-                        {anchor.name}
-                      </text>
                     </g>
                   );
                 })}
@@ -820,31 +930,6 @@ export default function TravelAtlas({
                           zoomScale
                         }
                       />
-
-                      {(isSelected || isHovered || isHometown) &&
-                        (() => {
-                          const flipLeft =
-                            item.pin.x > cameraBounds.x + cameraBounds.w * 0.78;
-                          return (
-                            <text
-                              x={(flipLeft ? -8 : 8) * zoomScale}
-                              y={3.5 * zoomScale}
-                              textAnchor={flipLeft ? "end" : "start"}
-                              fill="#F5F9FC"
-                              stroke="#052640"
-                              strokeWidth={2.6 * zoomScale}
-                              paintOrder="stroke"
-                              fontSize={
-                                (isSelected || isHovered ? 11.5 : 10.5) *
-                                zoomScale
-                              }
-                              fontWeight={700}
-                              className="select-none"
-                            >
-                              {item.location}
-                            </text>
-                          );
-                        })()}
                     </g>
                   );
                 })}
@@ -874,7 +959,46 @@ export default function TravelAtlas({
                   aria-label={`Focus ${item.location} on travel map`}
                   title={item.location}
                   style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 h-4 w-4 rounded-full bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 h-7 w-7 sm:h-5 sm:w-5 rounded-full bg-transparent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                />
+              );
+            })}
+
+            {BASE_ANCHORS.map((anchor) => {
+              const hasLogMatch = mapPins.some(
+                (l) => l.location.toLowerCase() === anchor.name.toLowerCase(),
+              );
+              if (hasLogMatch) return null;
+
+              return (
+                <MapPinLabel
+                  key={`anchor-label-${anchor.name}`}
+                  label={anchor.name}
+                  x={anchor.x}
+                  y={anchor.y}
+                  bounds={cameraBounds}
+                  variant="anchor"
+                />
+              );
+            })}
+
+            {mapPins.map((item) => {
+              if (!item.pin) return null;
+              const isSelected =
+                item.location.toLowerCase() === selectedLocation.toLowerCase();
+              const isHovered =
+                hoveredLocation?.toLowerCase() === item.location.toLowerCase();
+              const isHometown = item.location.toLowerCase() === "karur";
+              if (!(isSelected || isHovered || isHometown)) return null;
+
+              return (
+                <MapPinLabel
+                  key={`pin-label-${item.location}`}
+                  label={item.location}
+                  x={item.pin.x}
+                  y={item.pin.y}
+                  bounds={cameraBounds}
+                  variant={isSelected || isHovered ? "active" : "hometown"}
                 />
               );
             })}
@@ -903,11 +1027,12 @@ export default function TravelAtlas({
                   style={{
                     left: `${cluster.leftPct}%`,
                     top: `${cluster.topPct}%`,
+                    transform: `translate(-${cluster.leftPct}%, -${cluster.topPct}%)`,
                   }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface/90 hover:bg-primary border border-primary/40 hover:border-primary px-2 py-0.5 text-[10px] font-semibold text-primary hover:text-background shadow-lg backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-0.5"
+                  className="absolute z-30 rounded-full bg-surface/90 hover:bg-primary border border-primary/40 hover:border-primary px-2.5 py-1 text-xs font-semibold text-primary hover:text-background shadow-lg backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1"
                 >
                   <span>{label}</span>
-                  <ArrowUpRight className="h-2.5 w-2.5" />
+                  <ArrowUpRight className="h-3 w-3 shrink-0" />
                 </button>
               );
             })}
@@ -980,13 +1105,13 @@ export default function TravelAtlas({
                           {log.location}
                         </h3>
                         {isBase && (
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-text-muted">
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-text-muted">
                             {isHometown ? "Hometown" : "Work Base"}
                           </span>
                         )}
                         {storyLink && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
-                            <BookText className="h-2.5 w-2.5" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-primary/10 border border-primary/20 text-primary">
+                            <BookText className="h-3 w-3" />
                             <span>Story</span>
                           </span>
                         )}
