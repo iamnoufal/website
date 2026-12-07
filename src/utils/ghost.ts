@@ -14,48 +14,17 @@ const ghostContentAPI = async (
   endpoint: string,
   params?: Record<string, string>,
 ) => {
-  const url = `${process.env.GHOST_URI}/ghost/api/v3/content${endpoint}?key=${process.env.GHOST_CONTENT_API_KEY}&${params ? new URLSearchParams(params) : ""}`;
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    let res: Response;
-    try {
-      res = await fetch(url, { next: { revalidate: 3600 } });
-    } catch (error) {
-      lastError = error;
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        continue;
-      }
-      break;
-    }
-
-    if (res.status === 404) return null;
-
-    if (!res.ok) {
-      lastError = new Error(`Ghost Content API responded with ${res.status}`);
-      if ((res.status >= 500 || res.status === 429) && attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        continue;
-      }
-      break;
-    }
-
-    try {
-      const data = await res.json();
-      if (data?.errors) return null;
-      return data;
-    } catch (error) {
-      lastError = error;
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 150));
-      }
-    }
+  const res = await fetch(
+    `${process.env.GHOST_URI}/ghost/api/v3/content${endpoint}?key=${process.env.GHOST_CONTENT_API_KEY}&${params ? new URLSearchParams(params) : ""}`,
+    { next: { revalidate: 3600 } },
+  );
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Ghost Content API responded with ${res.status}`);
   }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Ghost Content API request failed");
+  const data = await res.json();
+  if (data?.errors) return null;
+  return data;
 };
 
 const ghostAdminAPI = async (
