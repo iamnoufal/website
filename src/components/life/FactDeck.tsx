@@ -16,9 +16,9 @@ export default function FactDeck({ facts }: FactDeckProps) {
     return (
       <div className="h-full rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between">
         <div className="flex items-center gap-2">
-          <Lightbulb className="h-4 w-4 text-yellow-400" />
-          <span className="text-[11px] font-bold tracking-widest uppercase text-yellow-400">
-            Field Notes
+          <Lightbulb className="h-4 w-4 text-primary" />
+          <span className="text-[11px] font-bold tracking-widest uppercase text-primary">
+            Random Facts
           </span>
         </div>
         <p className="text-sm text-text-muted my-4">
@@ -43,15 +43,15 @@ export default function FactDeck({ facts }: FactDeckProps) {
   };
 
   return (
-    <div className="h-full rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between hover:border-yellow-400/30 transition-colors">
+    <div className="h-full rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between hover:border-primary/30 transition-colors">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="h-7 w-7 rounded-lg bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center">
-            <Lightbulb className="h-3.5 w-3.5 text-yellow-400" />
+          <div className="h-7 w-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
+            <Lightbulb className="h-3.5 w-3.5 text-primary" />
           </div>
           <div>
-            <span className="text-[11px] font-bold tracking-widest uppercase text-yellow-400 block leading-none">
+            <span className="text-[11px] font-bold tracking-widest uppercase text-primary block leading-none">
               Random Facts
             </span>
             <span className="font-mono text-[10px] text-text-muted/70">
@@ -66,7 +66,7 @@ export default function FactDeck({ facts }: FactDeckProps) {
               type="button"
               onClick={handleShuffle}
               aria-label="Shuffle to another random fact"
-              className="inline-flex items-center gap-1.5 rounded-full bg-white/5 hover:bg-yellow-400/15 border border-white/10 hover:border-yellow-400/30 px-3 py-1.5 text-xs font-medium text-text-main hover:text-yellow-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/5 hover:bg-primary/15 border border-white/10 hover:border-primary/30 px-3 py-1.5 text-xs font-medium text-text-main hover:text-primary transition-colors cursor-pointer"
             >
               <Shuffle className="h-3 w-3" />
               <span>Shuffle</span>
@@ -130,7 +130,7 @@ export default function FactDeck({ facts }: FactDeckProps) {
                   onClick={() => setIndex(idx)}
                   className={`text-left px-3 py-2 rounded-xl border text-xs transition-colors flex items-start gap-2 cursor-pointer ${
                     idx === index
-                      ? "bg-yellow-400/10 border-yellow-400/30 text-white"
+                      ? "bg-primary/10 border-primary/30 text-white"
                       : "bg-white/5 border-white/5 text-text-muted hover:text-white hover:border-white/15"
                   }`}
                 >

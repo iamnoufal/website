@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowDownRight, Compass, MapPin, Sparkles } from "lucide-react";
 import FactDeck from "./FactDeck";
 import NightstandCard from "./NightstandCard";
