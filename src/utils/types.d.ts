@@ -4,13 +4,17 @@ interface PostSchema {
   slug: string;
   html: string;
   published_at: string;
+  updated_at?: string;
   feature_image: string;
   excerpt: string;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  canonical_url?: string | null;
   tags: Array<{
     id: string;
     name: string;
   }>;
-  authors: Array<String>;
+  authors: Array<string>;
   reading_time: number;
   featured: true;
 }

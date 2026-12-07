@@ -114,7 +114,8 @@ src/
 │   ├── layout/             # Navbar, Footer, Subscribe
 │   └── transition/         # TransitionProvider, TransitionLink
 ├── utils/
-│   ├── ghost.ts            # Ghost CMS API client (blog posts)
+│   ├── ghost.ts            # Ghost CMS API client (blog posts + internal link rewriting)
+│   ├── site.ts             # Canonical SITE_URL helper (normalizes prod host to https://noufal.dev)
 │   ├── spotify.ts          # Spotify auth + currently playing / last played ("use server")
 │   ├── tailwind.ts         # cn() utility (clsx + tailwind-merge)
 │   ├── actions.ts          # Server actions
@@ -168,11 +169,18 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 ## Third-Party Integrations
 
 ### Ghost CMS (Blog)
-- Headless Ghost instance for blog posts
-- API client in `src/utils/ghost.ts`
+- Headless Ghost instance for blog posts (`GHOST_URI`, currently `blog.noufal.dev`)
+- API client in `src/utils/ghost.ts` (rewrites internal `blog.noufal.dev/*` links in `post.html` to `/blog/*`)
 - Uses JWT auth with `jsonwebtoken`
-- Featured posts fetched on homepage, full posts on blog pages
+- Featured posts fetched on homepage, full posts on blog pages, `generateStaticParams` + `BlogPosting` JSON-LD on `/blog/[slug]`
 - Prose styling customized in `globals.css` (images, galleries, iframes, code blocks)
+
+### SEO & Canonical Setup
+- `src/utils/site.ts` normalizes `SITE_URL` to `https://noufal.dev` in production (`NODE_ENV === "production"`), stripping trailing slashes and `www.`/`v3.`/`http://` variants
+- Per-page `alternates.canonical` set on `/`, `/docs`, `/life`, `/blog`, and `/blog/[slug]` (never inherited from `layout.tsx`)
+- `Person` + `WebSite` JSON-LD in `layout.tsx`; `BlogPosting` JSON-LD in `blog/[slug]/page.tsx`
+- `sitemap.ts` (`revalidate = 3600`) and `robots.ts` emit canonical `https://noufal.dev` URLs
+- `next.config.ts` defines permanent (`308`) redirects for `www.noufal.dev` and `v3.noufal.dev` -> `https://noufal.dev/:path*`
 
 ### Spotify API
 - Shows currently playing / last played track on the Life page
