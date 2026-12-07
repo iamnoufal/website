@@ -18,8 +18,12 @@ const ghostContentAPI = async (
     `${process.env.GHOST_URI}/ghost/api/v3/content${endpoint}?key=${process.env.GHOST_CONTENT_API_KEY}&${params ? new URLSearchParams(params) : ""}`,
     { next: { revalidate: 3600 } },
   );
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Ghost Content API responded with ${res.status}`);
+  }
   const data = await res.json();
-  if (data.errors) return null;
+  if (data?.errors) return null;
   return data;
 };
 
@@ -27,7 +31,7 @@ const ghostAdminAPI = async (
   endpoint: string,
   method: string,
   params?: Record<string, string>,
-  body?: Object,
+  body?: Record<string, unknown>,
 ) => {
   const res = await fetch(
     `${process.env.GHOST_URI}/ghost/api/admin${endpoint}?key=${process.env.GHOST_ADMIN_API_KEY}&${params ? new URLSearchParams(params) : ""}`,
@@ -74,11 +78,32 @@ const getFeaturedPosts = async (): Promise<PostSchema[]> => {
   return data.posts as PostSchema[];
 };
 
+function rewriteGhostLinks(html: string): string {
+  if (!html) return html;
+  return html.replace(
+    /href=(["'])https?:\/\/blog\.noufal\.dev(?:\/([^"']*))?\1/gi,
+    (match, quote: string, path = "") => {
+      if (path.startsWith("ghost/") || path.startsWith("content/")) {
+        return match;
+      }
+      const trimmed = path.replace(/^\/+|\/+$/g, "");
+      return trimmed
+        ? `href=${quote}/blog/${trimmed}${quote}`
+        : `href=${quote}/blog${quote}`;
+    },
+  );
+}
+
 const getPostBySlug = async (slug: string): Promise<PostSchema | null> => {
-  const post = await ghostContentAPI(`/posts/slug/${slug}`, {
+  const data = await ghostContentAPI(`/posts/slug/${slug}`, {
     include: "tags,authors",
   });
-  return post ? post.posts[0] : null;
+  const post = data?.posts?.[0] as PostSchema | undefined;
+  if (!post) return null;
+  return {
+    ...post,
+    html: rewriteGhostLinks(post.html),
+  };
 };
 
 const subscribeMember = async (email: string, name: string) => {

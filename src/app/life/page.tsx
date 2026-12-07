@@ -9,16 +9,20 @@ import {
   getRecentMovies,
   getTravelLogs,
 } from "@/utils/sheets";
+import { SITE_URL } from "@/utils/site";
 
 export const metadata: Metadata = {
   title: "Life",
   description:
     "OfflineMode.exe — Life beyond code. Music on rotation, India travel atlas, cinema recommendations, and what I'm slowly reading.",
+  alternates: {
+    canonical: "/life",
+  },
   openGraph: {
     title: "Life | Noufal Rahman",
     description:
       "Life beyond code. Music on rotation, India travel atlas, cinema recommendations, and what I'm slowly reading.",
-    url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://noufal.dev"}/life`,
+    url: `${SITE_URL}/life`,
   },
 };
 

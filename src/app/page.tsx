@@ -4,16 +4,20 @@ import FeaturedBlogs from "@/components/home/FeaturedBlogs";
 import Hero from "@/components/home/Hero";
 import Subscribe from "@/components/layout/Subscribe";
 import { getFeaturedPosts } from "@/utils/ghost";
+import { SITE_URL } from "@/utils/site";
 
 export const metadata: Metadata = {
   title: "Noufal Rahman — Full Stack Developer & Creative Thinker",
   description:
     "Hi, I'm Noufal. A Full Stack Developer & Creative Thinker currently at Zoho Corporation. Explore my work, blog, and side projects.",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: "Noufal Rahman — Full Stack Developer & Creative Thinker",
     description:
       "Hi, I'm Noufal. A Full Stack Developer & Creative Thinker currently at Zoho Corporation.",
-    url: process.env.NEXT_PUBLIC_SITE_URL || "https://noufal.dev",
+    url: SITE_URL,
   },
 };
 

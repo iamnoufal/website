@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/utils/site";
 
 export const metadata: Metadata = {
   title: "Docs",
@@ -11,11 +12,14 @@ export const metadata: Metadata = {
     "Zoho developer",
     "IIT Madras",
   ],
+  alternates: {
+    canonical: "/docs",
+  },
   openGraph: {
     title: "Docs | Noufal Rahman",
     description:
       "Experience, education, skills, and projects. Full Stack Developer at Zoho Corporation.",
-    url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://noufal.dev"}/docs`,
+    url: `${SITE_URL}/docs`,
   },
 };
 

@@ -114,7 +114,8 @@ src/
 │   ├── layout/             # Navbar, Footer, Subscribe
 │   └── transition/         # TransitionProvider, TransitionLink
 ├── utils/
-│   ├── ghost.ts            # Ghost CMS API client (blog posts)
+│   ├── ghost.ts            # Ghost CMS API client (blog posts + internal link rewriting)
+│   ├── site.ts             # Canonical SITE_URL helper (normalizes prod host to https://noufal.dev)
 │   ├── sheets.ts           # Google Sheets CSV fetcher (travel, movies, library, facts)
 │   ├── indiaCities.ts      # India city coordinate lookup & SVG Mercator projection
 │   ├── spotify.ts          # Spotify auth + currently playing / last played ("use server")
@@ -163,6 +164,7 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 - **Tailwind v4 syntax**: Use `bg-linear-to-r` instead of `bg-gradient-to-r`
 - **CSS-first tokens**: Colors are defined in `globals.css` as CSS vars, then mapped via `@theme inline` for Tailwind
 - **No ESLint/Prettier** — Biome handles everything
+- **Minimal comments**: Don't add unnecessary JSDoc or explanatory comments; keep only linter directives or genuinely non-obvious invariants
 - **Update everything in SKILL.md**: After making changes to a file or a page, make sure it's updated in the SKILL.md file such that the next agent can understand. No need to update the entire changes as a separate thing. For example, if a new page is added, then the knowledge of the page should be there in the SKILL.md file. If some fixes are done, just check if it's necessary to append to the file or to an existing section and handle accordingly.
 - **Accessibility (a11y)**: Always ensure all links (`<a>`, `<Link>`, `<TransitionLink>`) and icon-only buttons have discernible accessible text (`aria-label` or visible text) and valid `rel="noopener noreferrer"` on external links to satisfy Lighthouse / PageSpeed Insights audits.
 - Always strictly follow the color palette and typography.
@@ -172,11 +174,18 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 ## Third-Party Integrations
 
 ### Ghost CMS (Blog)
-- Headless Ghost instance for blog posts
-- API client in `src/utils/ghost.ts`
+- Headless Ghost instance for blog posts (`GHOST_URI`, currently `blog.noufal.dev`)
+- API client in `src/utils/ghost.ts` (rewrites internal `blog.noufal.dev/*` links in `post.html` to `/blog/*`)
 - Uses JWT auth with `jsonwebtoken`
-- Featured posts fetched on homepage, full posts on blog pages
+- Featured posts fetched on homepage, full posts on blog pages, `generateStaticParams` + `BlogPosting` JSON-LD on `/blog/[slug]`
 - Prose styling customized in `globals.css` (images, galleries, iframes, code blocks)
+
+### SEO & Canonical Setup
+- `src/utils/site.ts` normalizes `SITE_URL` to `https://noufal.dev` in production (`NODE_ENV === "production"`), stripping trailing slashes and `www.`/`v3.`/`http://` variants
+- Per-page `alternates.canonical` set on `/`, `/docs`, `/life`, `/blog`, and `/blog/[slug]` (never inherited from `layout.tsx`)
+- `Person` + `WebSite` JSON-LD in `layout.tsx`; `BlogPosting` JSON-LD in `blog/[slug]/page.tsx`
+- `sitemap.ts` (`revalidate = 3600`) and `robots.ts` emit canonical `https://noufal.dev` URLs
+- `next.config.ts` defines permanent (`308`) redirects for `www.noufal.dev` and `v3.noufal.dev` -> `https://noufal.dev/:path*`
 
 ### Spotify API
 - Shows currently playing / last played track on the Life page
