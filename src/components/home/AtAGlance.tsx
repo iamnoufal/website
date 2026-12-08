@@ -52,6 +52,7 @@ export default function AtAGlance() {
 
               <TransitionLink
                 href="/docs"
+                aria-label="View more details about my experience and education"
                 className="group mt-4 inline-flex items-center text-sm font-semibold text-white hover:text-primary transition-colors"
               >
                 More details

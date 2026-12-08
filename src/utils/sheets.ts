@@ -9,9 +9,15 @@ function parseCsvRow(row: string): string[] {
   let current = "";
   let inQuotes = false;
 
-  for (const char of row) {
+  for (let i = 0; i < row.length; i++) {
+    const char = row[i];
     if (char === '"') {
-      inQuotes = !inQuotes;
+      if (inQuotes && row[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
     } else if (char === "," && !inQuotes) {
       fields.push(current.trim());
       current = "";
@@ -21,6 +27,25 @@ function parseCsvRow(row: string): string[] {
   }
   fields.push(current.trim());
   return fields;
+}
+
+function parseSafeDate(value: string): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function parseCoords(value: string): { lat: number; lng: number } | undefined {
+  if (!value) return undefined;
+  const parts = value.split(",").map((part) => Number.parseFloat(part.trim()));
+  if (
+    parts.length === 2 &&
+    !Number.isNaN(parts[0]) &&
+    !Number.isNaN(parts[1])
+  ) {
+    return { lat: parts[0], lng: parts[1] };
+  }
+  return undefined;
 }
 
 async function fetchSheetCsv(gid: string): Promise<string[][]> {
@@ -41,7 +66,7 @@ async function fetchSheetCsv(gid: string): Promise<string[][]> {
       return [];
     }
     const csv = await response.text();
-    const lines = csv.trim().split("\n");
+    const lines = csv.trim().split(/\r?\n/);
     if (lines.length < 2) return [];
     // Return data rows (skip header), each parsed into columns
     return lines.slice(1).map(parseCsvRow);
@@ -63,12 +88,15 @@ interface RawTravelEntry {
   status: string;
   link: string;
   isCurrent: boolean;
+  coords?: { lat: number; lng: number };
 }
 
 function getDefaultCurrentLocation(): CurrentLocation {
-  const now = new Date();
-  const day = now.getDay();
-  const isWeekend = day === 0 || day === 6;
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+  const isWeekend = weekday === "Sat" || weekday === "Sun";
   return {
     location: isWeekend ? "Karur" : "Madurai",
     type: isWeekend ? "weekend" : "weekday",
@@ -87,19 +115,33 @@ export async function getTravelLogs(): Promise<{
     return { logs: [], currentLocation: getDefaultCurrentLocation() };
 
   const entries: RawTravelEntry[] = rows
-    .map((cols) => ({
-      location: cols[0] || "",
-      year: cols[1] || "",
-      fromDate: cols[2] || "",
-      toDate: cols[3] || "",
-      status: cols[4] || "",
-      link: cols[5] || "",
-      isCurrent:
-        (cols[6] || "").toUpperCase() === "TRUE" ||
-        (cols[6] || "").toUpperCase() === "YES" ||
-        (new Date(cols[3]).getTime() > Date.now() &&
-          new Date(cols[2]).getTime() < Date.now()),
-    }))
+    .map((cols) => {
+      const fromDate = cols[2] || "";
+      const toDate = cols[3] || "";
+      const parsedFrom = parseSafeDate(fromDate);
+      const parsedTo = parseSafeDate(toDate);
+      const now = Date.now();
+      const flag = (cols[6] || "").toUpperCase();
+
+      return {
+        location: cols[0] || "",
+        year: cols[1] || "",
+        fromDate,
+        toDate,
+        status: cols[4] || "",
+        link: cols[5] || "",
+        isCurrent:
+          flag === "TRUE" ||
+          flag === "YES" ||
+          Boolean(
+            parsedFrom &&
+              parsedTo &&
+              parsedFrom.getTime() < now &&
+              parsedTo.getTime() > now,
+          ),
+        coords: parseCoords(cols[7] || ""),
+      };
+    })
     .filter((e) => e.location);
 
   // Current location override
@@ -109,20 +151,25 @@ export async function getTravelLogs(): Promise<{
     : getDefaultCurrentLocation();
 
   // Group by location
-  const grouped = new Map<string, { entries: RawTravelEntry[] }>();
+  const grouped = new Map<string, RawTravelEntry[]>();
   for (const entry of entries) {
     const key = entry.location.toLowerCase();
-    if (!grouped.has(key)) grouped.set(key, { entries: [] });
-    grouped.get(key)!.entries.push(entry);
+    const list = grouped.get(key);
+    if (list) {
+      list.push(entry);
+    } else {
+      grouped.set(key, [entry]);
+    }
   }
 
   const logs: TravelLog[] = [];
-  for (const [, group] of grouped) {
-    const sortedEntries = [...group.entries].sort(
+  for (const [, groupEntries] of grouped) {
+    const sortedEntries = [...groupEntries].sort(
       (a, b) => getEntryTimestamp(b) - getEntryTimestamp(a),
     );
 
     const first = sortedEntries[0];
+    const explicitCoords = sortedEntries.find((e) => e.coords)?.coords;
     const visits: TravelLog["visits"] = sortedEntries.map((e) => ({
       date: formatTravelDate(e),
       status: e.status,
@@ -132,16 +179,17 @@ export async function getTravelLogs(): Promise<{
     logs.push({
       location: first.location,
       latestDate: formatTravelDate(first),
+      coords: explicitCoords,
       visits,
     });
   }
 
   logs.sort((a, b) => {
     const aLatest = getLatestTimestamp(
-      grouped.get(a.location.toLowerCase())!.entries,
+      grouped.get(a.location.toLowerCase()) ?? [],
     );
     const bLatest = getLatestTimestamp(
-      grouped.get(b.location.toLowerCase())!.entries,
+      grouped.get(b.location.toLowerCase()) ?? [],
     );
     return bLatest - aLatest;
   });
@@ -150,15 +198,15 @@ export async function getTravelLogs(): Promise<{
 }
 
 function formatTravelDate(entry: RawTravelEntry): string {
-  if (entry.fromDate) {
-    const from = new Date(entry.fromDate);
+  const from = parseSafeDate(entry.fromDate);
+  if (from) {
     const fromStr = from.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
     });
 
-    if (entry.toDate) {
-      const to = new Date(entry.toDate);
+    const to = parseSafeDate(entry.toDate);
+    if (to) {
       const toStr = to.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
@@ -175,13 +223,18 @@ function formatTravelDate(entry: RawTravelEntry): string {
     }
     return `${fromStr}, ${from.getFullYear()}`;
   }
-  return entry.year || "";
+  return entry.fromDate || entry.year || "";
 }
 
 function getEntryTimestamp(entry: RawTravelEntry): number {
-  if (entry.toDate) return new Date(entry.toDate).getTime();
-  if (entry.fromDate) return new Date(entry.fromDate).getTime();
-  if (entry.year) return new Date(`${entry.year}-01-01`).getTime();
+  const to = parseSafeDate(entry.toDate);
+  if (to) return to.getTime();
+  const from = parseSafeDate(entry.fromDate);
+  if (from) return from.getTime();
+  if (entry.year) {
+    const yearDate = parseSafeDate(`${entry.year}-01-01`);
+    if (yearDate) return yearDate.getTime();
+  }
   return 0;
 }
 
@@ -208,13 +261,15 @@ export async function getRecentMovies(): Promise<Movie[]> {
       const match = youtubeId.match(
         /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/,
       );
-      if (match && match[1]) {
+      if (match?.[1]) {
         youtubeId = match[1];
       }
       return {
         title: cols[0] || "",
         year: cols[1] || "",
-        youtubeId: youtubeId,
+        youtubeId,
+        note: cols[3] || undefined,
+        tag: cols[4] || undefined,
       };
     })
     .filter((m) => m.title && m.youtubeId);
@@ -234,7 +289,9 @@ export async function getLibrary(): Promise<Book[]> {
       title: cols[0] || "",
       author: cols[1] || "",
       cover: cols[2] || "",
-      rating: parseInt(cols[3] || "0", 10) || 0,
+      rating: Number.parseInt(cols[3] || "0", 10) || 0,
+      status: cols[4] || undefined,
+      note: cols[5] || undefined,
     }))
     .filter((b) => b.title);
 }
