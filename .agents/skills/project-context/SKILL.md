@@ -110,7 +110,7 @@ src/
 ├── components/
 │   ├── home/               # Hero, AtAGlance, FeaturedBlogs
 │   ├── life/               # LifeBento, SpotifyWidget, NightstandCard, FactDeck, TravelAtlas, CinemaShelf
-│   ├── blog/               # BlogGrid, PrismLoader
+│   ├── blog/               # BlogGrid, Post, LatexRenderer, PrismLoader
 │   ├── layout/             # Navbar, Footer, Subscribe
 │   └── transition/         # TransitionProvider, TransitionLink
 ├── utils/
@@ -178,6 +178,7 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 - API client in `src/utils/ghost.ts` (rewrites internal `blog.noufal.dev/*` links in `post.html` to `/blog/*`)
 - Uses JWT auth with `jsonwebtoken`
 - Featured posts fetched on homepage, full posts on blog pages, `generateStaticParams` + `BlogPosting` JSON-LD on `/blog/[slug]`
+- `src/components/blog/LatexRenderer.tsx` renders Ghost post HTML (KaTeX math + re-executes client-navigated `<script>` tags in embedded HTML demos while skipping scripts already executed during SSR)
 - Prose styling customized in `globals.css` (images, galleries, iframes, code blocks)
 
 ### SEO & Canonical Setup
