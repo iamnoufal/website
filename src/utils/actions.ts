@@ -8,18 +8,6 @@ const TURNSTILE_VERIFY_URL =
 const EXPECTED_ACTION = "subscribe";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-interface SubscribeState {
-  success: boolean;
-  message: string;
-}
-
-interface TurnstileVerifyResponse {
-  success: boolean;
-  action?: string;
-  hostname?: string;
-  "error-codes"?: string[];
-}
-
 export async function subscribe(
   _prevState: SubscribeState,
   formData: FormData,
