@@ -194,7 +194,7 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 - Only 2 files: `src/utils/spotify.ts` (server action with auth + API calls) and `src/components/life/SpotifyWidget.tsx` (receives SSR-preloaded `initialData` from `src/app/life/page.tsx` via `force-dynamic`, with client refresh on track end)
 
 ### Google Sheets & Life Page (`src/utils/sheets.ts`, `src/app/life/page.tsx`)
-- Editorial chapter flow: `OfflineMode.exe` opening -> `01 / Right now` (Madurai/Karur cadence + preloaded `SpotifyWidget`) -> `02 / On the map` (`TravelAtlas`) -> `03 / Off the clock` (`ReadsAndWatches`)
+- Editorial flow: `OfflineMode.exe` opening -> `Right now` (Madurai/Karur cadence + preloaded `SpotifyWidget`) -> `On the map` (`TravelAtlas`) -> `Off the clock` (`ReadsAndWatches`), with `Reveal` scroll/entrance animations
 - `TravelAtlas`: Interactive India SVG map (`@svg-maps/india`) starting tightly focused on hometown Karur with clickable dotted route arcs and off-screen exit badges that smoothly zoom/pan `viewBox` to frame Karur ↔ destination (clicking an active route or Karur zooms back). Trip cards show only the latest date (`latestDate`) with a `Story` pill when linked to Ghost; clicking a story destination reveals a Ghost blog preview card (`TravelStory` fetched via `getPostBySlug` in `life/page.tsx`) linking to `/blog/[slug]`
 - `ReadsAndWatches`: Tabbed Cinema / Reading editorial list with hairline separators (no YouTube thumbnails on the page); Cinema opens an inline YouTube trailer modal (`youtube-nocookie.com`), Reading shows OpenLibrary covers with status, rating, and note
 

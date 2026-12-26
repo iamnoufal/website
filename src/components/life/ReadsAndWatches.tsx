@@ -83,13 +83,19 @@ export default function ReadsAndWatches({
   return (
     <section
       id="reads-and-watches"
-      className="py-16 sm:py-24 border-t border-white/10 scroll-mt-24"
+      className="py-24 sm:py-32 border-t border-white/10 scroll-mt-24"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-        <div className="lg:col-span-5 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-start">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="lg:col-span-5 space-y-6"
+        >
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-primary mb-3">
-              03 / Off the clock
+              Off the clock
             </p>
             <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-white">
               Reads &amp; Watches
@@ -151,9 +157,15 @@ export default function ReadsAndWatches({
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
-        <div className="lg:col-span-7">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="lg:col-span-7"
+        >
           <AnimatePresence mode="wait">
             {activeTab === "cinema" ? (
               <motion.div
@@ -301,7 +313,7 @@ export default function ReadsAndWatches({
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </motion.div>
       </div>
 
       <AnimatePresence>

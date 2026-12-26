@@ -664,13 +664,19 @@ export default function TravelAtlas({
   return (
     <section
       id="travel-atlas"
-      className="py-16 sm:py-24 border-t border-white/10 scroll-mt-24"
+      className="py-24 sm:py-32 border-t border-white/10 scroll-mt-24"
     >
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12"
+      >
         <div>
           <p className="font-mono text-xs uppercase tracking-widest text-primary mb-3">
-            02 / On the map
+            On the map
           </p>
           <div className="flex items-center gap-3.5">
             <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
@@ -702,10 +708,16 @@ export default function TravelAtlas({
             </span>
           )}
         </div>
-      </div>
+      </motion.div>
 
       {/* Split Atlas */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.1 }}
+        transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start"
+      >
         {/* Left: Interactive India SVG Map */}
         <div className="lg:col-span-7 lg:sticky lg:top-20 rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-3 sm:p-5 relative overflow-hidden">
           {/* Map Header */}
@@ -1175,7 +1187,7 @@ export default function TravelAtlas({
             </>
           )}
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }
