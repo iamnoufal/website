@@ -40,11 +40,19 @@ function EqualizerBars() {
   );
 }
 
-export default function SpotifyWidget() {
-  const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(null);
-  const [currentTime, setCurrentTime] = useState<number>(0);
-  const [lastFetchTime, setLastFetchTime] = useState<number>(Date.now());
-  const [isLoading, setIsLoading] = useState(true);
+export default function SpotifyWidget({
+  initialData,
+}: {
+  initialData?: SpotifyData | null;
+}) {
+  const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(
+    initialData ?? null,
+  );
+  const [currentTime, setCurrentTime] = useState<number>(
+    initialData?.current_time || 0,
+  );
+  const [lastFetchTime, setLastFetchTime] = useState<number>(() => Date.now());
+  const [isLoading, setIsLoading] = useState(initialData === undefined);
 
   const masterTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -70,6 +78,7 @@ export default function SpotifyWidget() {
   }, []);
 
   useEffect(() => {
+    if (initialData !== undefined) return;
     let active = true;
 
     const fetchInitialData = async () => {
@@ -89,12 +98,11 @@ export default function SpotifyWidget() {
       }
     };
 
-    const timeoutId = setTimeout(fetchInitialData, 80);
+    void fetchInitialData();
     return () => {
       active = false;
-      clearTimeout(timeoutId);
     };
-  }, []);
+  }, [initialData]);
 
   useEffect(() => {
     if (masterTimerRef.current) {
