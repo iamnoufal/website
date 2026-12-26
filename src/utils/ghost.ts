@@ -33,8 +33,9 @@ const ghostAdminAPI = async (
   params?: Record<string, string>,
   body?: Record<string, unknown>,
 ) => {
+  const query = params ? `?${new URLSearchParams(params)}` : "";
   const res = await fetch(
-    `${process.env.GHOST_URI}/ghost/api/admin${endpoint}?key=${process.env.GHOST_ADMIN_API_KEY}&${params ? new URLSearchParams(params) : ""}`,
+    `${process.env.GHOST_URI}/ghost/api/admin${endpoint}${query}`,
     {
       method,
       headers: {
@@ -106,9 +107,9 @@ const getPostBySlug = async (slug: string): Promise<PostSchema | null> => {
   };
 };
 
-const subscribeMember = async (email: string, name: string) => {
+const subscribeMember = async (email: string, name: string, note?: string) => {
   const resp = await ghostAdminAPI("/members", "POST", undefined, {
-    members: [{ email, name }],
+    members: [{ email, name, ...(note ? { note } : {}) }],
   });
   return resp;
 };
