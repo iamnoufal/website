@@ -662,20 +662,28 @@ export default function TravelAtlas({
       : "Karur · Primary Focus";
 
   return (
-    <section id="travel-atlas" className="mb-24 scroll-mt-24">
+    <section
+      id="travel-atlas"
+      className="py-16 sm:py-24 border-t border-white/10 scroll-mt-24"
+    >
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-            <Navigation className="text-primary h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Travel Atlas
-            </h2>
-            <p className="text-xs sm:text-sm font-mono text-text-muted mt-1">
-              tail -f gps_logs · click any dotted route or city to zoom
-            </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-widest text-primary mb-3">
+            02 / On the map
+          </p>
+          <div className="flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+              <Navigation className="text-primary h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Travel Atlas
+              </h2>
+              <p className="text-xs sm:text-sm font-mono text-text-muted mt-1">
+                click any dotted route or city to zoom
+              </p>
+            </div>
           </div>
         </div>
 

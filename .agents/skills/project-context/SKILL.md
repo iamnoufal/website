@@ -104,12 +104,12 @@ src/
 │   ├── layout.tsx          # Root layout (TransitionProvider, Navbar, PageTransitionWrapper, Subscribe, Footer)
 │   ├── globals.css         # Design tokens, Tailwind config, prose overrides
 │   ├── page.tsx            # Home page (Hero, AtAGlance, FeaturedBlogs)
-│   ├── life/page.tsx       # Life page (OfflineMode.exe hero, LifeBento, TravelAtlas, CinemaShelf)
+│   ├── life/page.tsx       # Life page (story-driven chapters: Right now/Spotify, TravelAtlas, ReadsAndWatches)
 │   ├── blog/               # Blog listing + [slug] dynamic route
 │   └── docs/page.tsx       # Resume/docs page (About, Experience, Education, Skills, Projects)
 ├── components/
 │   ├── home/               # Hero, AtAGlance, FeaturedBlogs
-│   ├── life/               # LifeBento, SpotifyWidget, NightstandCard, FactDeck, TravelAtlas, CinemaShelf
+│   ├── life/               # SpotifyWidget, TravelAtlas, ReadsAndWatches
 │   ├── blog/               # BlogGrid, Post, LatexRenderer, PrismLoader
 │   ├── layout/             # Navbar, Footer, Subscribe
 │   └── transition/         # TransitionProvider, TransitionLink
@@ -191,12 +191,12 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 ### Spotify API
 - Shows currently playing / last played track on the Life page
 - Auth flow: client credentials with token caching (1-hour expiry)
-- Only 2 files: `src/utils/spotify.ts` (server action with auth + API calls) and `src/components/life/SpotifyWidget.tsx` (self-contained client Bento card with skeleton + offline fallback, fetches its own data on mount)
+- Only 2 files: `src/utils/spotify.ts` (server action with auth + API calls) and `src/components/life/SpotifyWidget.tsx` (receives SSR-preloaded `initialData` from `src/app/life/page.tsx` via `force-dynamic`, with client refresh on track end)
 
 ### Google Sheets & Life Page (`src/utils/sheets.ts`, `src/app/life/page.tsx`)
-- `LifeBento`: Top Bento pulse with `SpotifyWidget`, `Base Camp` (`Madurai` weekday / `Karur` weekend in `Asia/Kolkata` or active override), `NightstandCard` (1–2 book spotlight with optional `status` & `note`), `FactDeck` (`shuf -n 1 facts.txt` interactive deck), and `Lately` status card
+- Editorial chapter flow: `OfflineMode.exe` opening -> `01 / Right now` (Madurai/Karur cadence + preloaded `SpotifyWidget`) -> `02 / On the map` (`TravelAtlas`) -> `03 / Off the clock` (`ReadsAndWatches`)
 - `TravelAtlas`: Interactive India SVG map (`@svg-maps/india`) starting tightly focused on hometown Karur with clickable dotted route arcs and off-screen exit badges that smoothly zoom/pan `viewBox` to frame Karur ↔ destination (clicking an active route or Karur zooms back). Trip cards show only the latest date (`latestDate`) with a `Story` pill when linked to Ghost; clicking a story destination reveals a Ghost blog preview card (`TravelStory` fetched via `getPostBySlug` in `life/page.tsx`) linking to `/blog/[slug]`
-- `CinemaShelf`: Minimal cinema recommendations grid with optional `note` (`cols[3]`) & `tag` (`cols[4]`) and inline YouTube trailer modal (`youtube-nocookie.com`)
+- `ReadsAndWatches`: Tabbed Cinema / Reading editorial list with hairline separators (no YouTube thumbnails on the page); Cinema opens an inline YouTube trailer modal (`youtube-nocookie.com`), Reading shows OpenLibrary covers with status, rating, and note
 
 ### Image Sources (next.config.ts remote patterns)
 - `digitalpress.fra1.cdn.digitaloceanspaces.com` — Ghost CMS images
