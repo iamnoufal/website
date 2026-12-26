@@ -35,13 +35,12 @@ function extractBlogSlug(link?: string): string | null {
 }
 
 export default async function LifePage() {
-  const [{ logs: travelLogs, currentLocation }, movies, books, spotifyData] =
-    await Promise.all([
-      getTravelLogs(),
-      getRecentMovies(),
-      getLibrary(),
-      getCurrentlyPlaying().catch(() => null),
-    ]);
+  const [{ logs: travelLogs, currentLocation }, movies, books, spotifyData] = await Promise.all([
+    getTravelLogs(),
+    getRecentMovies(),
+    getLibrary(),
+    getCurrentlyPlaying().catch(() => null),
+  ]);
 
   const uniqueSlugs = Array.from(
     new Set(
@@ -75,15 +74,9 @@ export default async function LifePage() {
     }
   }
 
-  const storiesCount = travelLogs.reduce(
-    (acc, log) => acc + log.visits.filter((v) => Boolean(v.link)).length,
-    0,
-  );
-
   const isOverride = currentLocation.type === "override";
   const isKarur =
-    currentLocation.type === "weekend" ||
-    currentLocation.location.toLowerCase() === "karur";
+    currentLocation.type === "weekend" || currentLocation.location.toLowerCase() === "karur";
   const locationContext = isOverride
     ? "Away from the usual routine"
     : isKarur
@@ -91,15 +84,12 @@ export default async function LifePage() {
       : "Weekday · Zoho";
 
   return (
-    <div
-      id="life-page-root"
-      className="min-h-screen pt-28 pb-28 relative overflow-x-clip"
-    >
+    <div id="life-page-root" className="min-h-screen pt-28 pb-28 relative overflow-x-clip">
       <div className="absolute top-0 left-0 h-96 w-96 rounded-full bg-secondary/10 blur-3xl filter -translate-x-1/2 -translate-y-1/2 pointer-events-none" />
       <div className="absolute top-40 right-0 h-72 w-72 rounded-full bg-accent/5 blur-3xl filter translate-x-1/3 pointer-events-none" />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
-        <header className="pt-14 pb-24 sm:pt-20 sm:pb-32">
+        <header className="pt-24 pb-32 sm:pt-32 sm:pb-44">
           <Reveal>
             <div className="mb-6 inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary gap-2">
               <span className="relative flex h-2 w-2">
@@ -121,54 +111,24 @@ export default async function LifePage() {
 
           <Reveal delay={0.12}>
             <p className="text-base sm:text-xl text-text-muted max-w-2xl leading-relaxed">
-              Music on repeat, trips worth writing about, and the films and
-              books that stick around.
+              Music on repeat, trips worth writing about, and the films and books that stick around.
             </p>
-          </Reveal>
-
-          <Reveal delay={0.18}>
-            <nav
-              aria-label="Life page sections"
-              className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm font-mono text-text-muted"
-            >
-              <a
-                href="#right-now"
-                className="hover:text-primary transition-colors"
-              >
-                Right now
-              </a>
-              <a
-                href="#travel-atlas"
-                className="hover:text-primary transition-colors"
-              >
-                On the map
-              </a>
-              <a
-                href="#reads-and-watches"
-                className="hover:text-primary transition-colors"
-              >
-                Off the clock
-              </a>
-            </nav>
           </Reveal>
         </header>
 
-        <section
-          id="right-now"
-          className="py-24 sm:py-32 border-t border-white/10 scroll-mt-24"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+        <section id="right-now" className="py-24 sm:py-32 scroll-mt-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <Reveal className="lg:col-span-7 space-y-6">
               <div>
                 <p className="font-mono text-xs uppercase tracking-widest text-primary mb-3">
-                  Right now
+                  01 / Right now
                 </p>
                 <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
                   Between workweeks and slow weekends.
                 </h2>
                 <p className="text-sm sm:text-base text-text-muted leading-relaxed mt-4 max-w-xl">
-                  Work pulls me to Madurai, home pulls me back to Karur, and
-                  good music keeps the ride going.
+                  Work pulls me to Madurai, home pulls me back to Karur, and good music keeps the
+                  ride going.
                 </p>
               </div>
 
@@ -179,24 +139,9 @@ export default async function LifePage() {
                 </span>
                 <span className="text-text-muted">{locationContext}</span>
               </div>
-
-              <p className="font-mono text-xs text-text-muted/80">
-                {travelLogs.length}{" "}
-                {travelLogs.length === 1 ? "place" : "places"}
-                {storiesCount > 0
-                  ? ` · ${storiesCount} ${storiesCount === 1 ? "story" : "stories"}`
-                  : ""}
-                {movies.length > 0 ? ` · ${movies.length} films` : ""}
-                {books.length > 0
-                  ? ` · ${books.length} ${books.length === 1 ? "book" : "books"}`
-                  : ""}
-              </p>
             </Reveal>
 
-            <Reveal
-              delay={0.1}
-              className="lg:col-span-5 w-full max-w-md lg:ml-auto"
-            >
+            <Reveal delay={0.1} className="lg:col-span-5 w-full max-w-md lg:ml-auto">
               <SpotifyWidget initialData={spotifyData} />
             </Reveal>
           </div>

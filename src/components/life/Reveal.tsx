@@ -9,11 +9,7 @@ interface RevealProps {
   className?: string;
 }
 
-export default function Reveal({
-  children,
-  delay = 0,
-  className,
-}: RevealProps) {
+export default function Reveal({ children, delay = 0, className }: RevealProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 18 }}
