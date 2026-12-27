@@ -105,23 +105,30 @@ const projects = [
   {
     title: "This Website",
     description:
-      "The thing you're looking at. Built with Next.js 16, Tailwind, and Framer Motion. Powered by Ghost for the blog and Spotify API for the vibes.",
-    link: "https://noufal.dev",
-    tech: ["Next.js", "TypeScript", "Tailwind"],
+      "The thing you're looking at. Built with Next.js 16, Tailwind CSS, and Framer Motion. Powered by Ghost for the blog and Spotify API for the vibes.",
+    link: "https://github.com/iamnoufal/website",
+    tech: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion"],
   },
   {
-    title: "GenAI Interview Platform",
+    title: "ThreadLenz",
     description:
-      "An AI-driven hiring tool that automates the screening process. Built this from the ground up as Tech Lead at Optigon.",
-    link: "#",
-    tech: ["Next.js", "FastAPI", "Supabase", "GCP"],
-  },
-  {
-    title: "E-commerce Photo Assistant",
-    description:
-      "Point your camera at a product, and let Gemini AI generate stunning catalog-ready photos. Built with Flutter and Firebase.",
-    link: "#",
+      "AI-powered e-commerce product photography generator. Upload product photos and get studio-ready variations with different lighting, compositions, and backgrounds using Gemini AI.",
+    link: "https://github.com/iamnoufal/threadlenz",
     tech: ["Flutter", "Firebase", "Gemini AI"],
+  },
+  {
+    title: "IITM BS Elections",
+    description:
+      "Student election website built for the IIT Madras BS Degree WebOps team, handling authentication, voting, and election data with React and Firebase.",
+    link: "#",
+    tech: ["React", "Redux", "Bootstrap", "Firebase"],
+  },
+  {
+    title: "Certify",
+    description:
+      "Certificate generation and verification backend API for IITM BS (POD), with QR-based verification, PDF rendering, and Google Cloud storage.",
+    link: "#",
+    tech: ["Python", "FastAPI", "Firestore", "GCP"],
   },
 ];
 
