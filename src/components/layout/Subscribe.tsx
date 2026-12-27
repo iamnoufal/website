@@ -3,13 +3,7 @@
 import { motion } from "framer-motion";
 import { Send } from "lucide-react";
 import Script from "next/script";
-import {
-  useActionState,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { subscribe } from "@/utils/actions";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
@@ -19,13 +13,7 @@ const initialState = {
   message: "",
 };
 
-function SubmitButton({
-  disabled,
-  pending,
-}: {
-  disabled: boolean;
-  pending: boolean;
-}) {
+function SubmitButton({ disabled, pending }: { disabled: boolean; pending: boolean }) {
   return (
     <button
       type="submit"
@@ -39,21 +27,13 @@ function SubmitButton({
 }
 
 export default function Subscribe() {
-  const [state, formAction, isPending] = useActionState(
-    subscribe,
-    initialState,
-  );
+  const [state, formAction, isPending] = useActionState(subscribe, initialState);
   const [turnstileToken, setTurnstileToken] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
 
   const renderWidget = useCallback(() => {
-    if (
-      !containerRef.current ||
-      !window.turnstile ||
-      widgetIdRef.current ||
-      !TURNSTILE_SITE_KEY
-    ) {
+    if (!containerRef.current || !window.turnstile || widgetIdRef.current || !TURNSTILE_SITE_KEY) {
       return;
     }
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
@@ -106,15 +86,12 @@ export default function Subscribe() {
             Stay in the loop
           </h2>
           <p className="mb-8 text-lg text-text-muted max-w-2xl mx-auto">
-            Get the latest insights on web development, design systems, and tech
-            trends delivered straight to your inbox.
+            Get the latest insights on web development, design systems, and tech trends delivered
+            straight to your inbox.
           </p>
 
           {!state.success ? (
-            <form
-              action={formAction}
-              className="flex flex-col items-center gap-4 max-w-md mx-auto"
-            >
+            <form action={formAction} className="flex flex-col items-center gap-4 max-w-md mx-auto">
               <div className="flex w-full flex-col sm:flex-row gap-4">
                 <input
                   type="email"
@@ -125,12 +102,8 @@ export default function Subscribe() {
                 />
                 <SubmitButton disabled={!turnstileToken} pending={isPending} />
               </div>
-              <input
-                type="hidden"
-                name="cf-turnstile-response"
-                value={turnstileToken}
-              />
-              <div ref={containerRef} className="min-h-[65px]" />
+              <input type="hidden" name="cf-turnstile-response" value={turnstileToken} />
+              <div ref={containerRef} className="empty:hidden" />
             </form>
           ) : (
             <motion.div

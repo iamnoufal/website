@@ -22,10 +22,7 @@ export async function generateStaticParams() {
   }
 }
 
-function getCanonicalPostPath(
-  slug: string,
-  ghostCanonical?: string | null,
-): string {
+function getCanonicalPostPath(slug: string, ghostCanonical?: string | null): string {
   if (ghostCanonical && !/blog\.noufal\.dev/i.test(ghostCanonical)) {
     return ghostCanonical;
   }
@@ -116,10 +113,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         type="application/ld+json"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: Safe serialized JSON-LD structured data
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(articleStructuredData).replace(
-            /</g,
-            "\\u003c",
-          ),
+          __html: JSON.stringify(articleStructuredData).replace(/</g, "\\u003c"),
         }}
       />
       <div className="relative min-h-screen w-full flex flex-col justify-end overflow-hidden pb-16">
@@ -147,7 +141,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 .map((tag) => (
                   <span
                     key={tag.id}
-                    className="bg-white/10 hover:bg-white/20 border border-white/10 text-primary px-4 py-1.5 rounded-full backdrop-blur-md transition-colors text-xs font-bold tracking-wider lowercase"
+                    className="bg-background/35 border border-primary/40 hover:border-primary/70 text-primary px-3.5 py-1 rounded-full backdrop-blur-sm transition-colors text-xs font-medium tracking-wider lowercase"
                   >
                     {tag.name}
                   </span>
@@ -165,8 +159,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-gray-300 font-bold tracking-wide">
             <span className="flex items-center gap-1.5">
-              <Clock size={14} className="text-primary" /> {post.reading_time}{" "}
-              min read
+              <Clock size={14} className="text-primary" /> {post.reading_time} min read
             </span>
             <span className="w-1 h-1 bg-gray-500 rounded-full" />
             <span className="flex items-center gap-1.5">

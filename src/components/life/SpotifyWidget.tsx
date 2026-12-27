@@ -40,17 +40,9 @@ function EqualizerBars() {
   );
 }
 
-export default function SpotifyWidget({
-  initialData,
-}: {
-  initialData?: SpotifyData | null;
-}) {
-  const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(
-    initialData ?? null,
-  );
-  const [currentTime, setCurrentTime] = useState<number>(
-    initialData?.current_time || 0,
-  );
+export default function SpotifyWidget({ initialData }: { initialData?: SpotifyData | null }) {
+  const [spotifyData, setSpotifyData] = useState<SpotifyData | null>(initialData ?? null);
+  const [currentTime, setCurrentTime] = useState<number>(initialData?.current_time || 0);
   const [lastFetchTime, setLastFetchTime] = useState<number>(() => Date.now());
   const [isLoading, setIsLoading] = useState(initialData === undefined);
 
@@ -127,12 +119,7 @@ export default function SpotifyWidget({
         masterTimerRef.current = null;
       }
     };
-  }, [
-    spotifyData?.is_playing,
-    spotifyData?.duration,
-    calculateCurrentTime,
-    refreshData,
-  ]);
+  }, [spotifyData?.is_playing, spotifyData?.duration, calculateCurrentTime, refreshData]);
 
   const formatTime = (ms: number) => {
     const minutes = Math.floor(ms / 60000);
@@ -145,7 +132,7 @@ export default function SpotifyWidget({
       <section
         aria-busy="true"
         aria-label="Loading Spotify playback status"
-        className="h-full min-h-[192px] rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between"
+        className="h-full min-h-48 rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between"
       >
         <div className="flex items-center justify-between">
           <div className="h-3 w-28 rounded-full bg-white/10 animate-pulse" />
@@ -172,7 +159,7 @@ export default function SpotifyWidget({
 
   if (!spotifyData || spotifyData.is_playing === null) {
     return (
-      <div className="h-full min-h-[192px] rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between">
+      <div className="h-full min-h-48 rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-text-muted/40" />
@@ -180,9 +167,7 @@ export default function SpotifyWidget({
               Audio Offline
             </span>
           </div>
-          <span className="font-mono text-[11px] text-text-muted/60">
-            /dev/spotify
-          </span>
+          <span className="text-[11px] text-text-muted/60">/dev/spotify</span>
         </div>
 
         <div className="flex items-center gap-4 my-4">
@@ -190,26 +175,20 @@ export default function SpotifyWidget({
             <Disc3 className="h-7 w-7 text-text-muted/60" />
           </div>
           <div>
-            <p className="font-heading font-bold text-base text-white">
-              Quiet hours right now
-            </p>
+            <p className="font-heading font-bold text-base text-white">Quiet hours right now</p>
             <p className="text-xs text-text-muted mt-1 leading-relaxed">
               Spotify playback is idle or resting between playlists.
             </p>
           </div>
         </div>
 
-        <div className="text-[11px] font-mono text-text-muted/60">
-          status: standing by
-        </div>
+        <div className="text-[11px] text-text-muted/60">status: standing by</div>
       </div>
     );
   }
 
   const statusText = spotifyData.is_playing ? "Now Playing" : "Last Played";
-  const displayCurrentTime = spotifyData.is_playing
-    ? currentTime
-    : spotifyData.current_time || 0;
+  const displayCurrentTime = spotifyData.is_playing ? currentTime : spotifyData.current_time || 0;
   const progressPercentage = spotifyData.duration
     ? Math.min((displayCurrentTime / spotifyData.duration) * 100, 100)
     : 0;
@@ -219,7 +198,7 @@ export default function SpotifyWidget({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
-      className="h-full min-h-[192px] rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between transition-all hover:border-primary/30 hover:shadow-[0_0_30px_rgba(79,255,176,0.08)] group"
+      className="h-full min-h-48 rounded-2xl bg-surface/60 border border-white/10 backdrop-blur-md p-5 flex flex-col justify-between transition-all hover:border-primary/30 hover:shadow-[0_0_30px_rgba(79,255,176,0.08)] group"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
@@ -233,9 +212,7 @@ export default function SpotifyWidget({
             {statusText}
           </span>
         </div>
-        <span className="font-mono text-[11px] text-text-muted/60">
-          /dev/spotify
-        </span>
+        <span className="text-[11px] text-text-muted/60">/dev/spotify</span>
       </div>
 
       {/* Track Info */}
@@ -276,9 +253,7 @@ export default function SpotifyWidget({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={
-              spotifyData.title
-                ? `Listen to ${spotifyData.title} on Spotify`
-                : "Listen on Spotify"
+              spotifyData.title ? `Listen to ${spotifyData.title} on Spotify` : "Listen on Spotify"
             }
             className="group/text block"
           >
@@ -286,12 +261,8 @@ export default function SpotifyWidget({
               {spotifyData.title}
             </h3>
           </Link>
-          <p className="text-xs text-text-muted truncate mb-0.5">
-            {spotifyData.artist}
-          </p>
-          <p className="text-[11px] text-text-muted/60 truncate">
-            {spotifyData.album}
-          </p>
+          <p className="text-xs text-text-muted truncate mb-0.5">{spotifyData.artist}</p>
+          <p className="text-[11px] text-text-muted/60 truncate">{spotifyData.album}</p>
         </div>
 
         <Link
@@ -299,9 +270,7 @@ export default function SpotifyWidget({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={
-            spotifyData.title
-              ? `Open ${spotifyData.title} in Spotify`
-              : "Open in Spotify"
+            spotifyData.title ? `Open ${spotifyData.title} in Spotify` : "Open in Spotify"
           }
           className="h-8 w-8 rounded-full bg-white/5 hover:bg-primary/15 border border-white/10 hover:border-primary/30 text-text-muted hover:text-primary transition-colors flex items-center justify-center shrink-0"
         >
@@ -318,10 +287,8 @@ export default function SpotifyWidget({
             layoutId="spotify-progress"
           />
         </div>
-        <div className="flex justify-between text-[11px] font-mono text-text-muted/80">
-          <span>
-            {spotifyData.is_playing ? formatTime(displayCurrentTime) : "recent"}
-          </span>
+        <div className="flex justify-between text-[11px] tabular-nums text-text-muted/80">
+          <span>{spotifyData.is_playing ? formatTime(displayCurrentTime) : "recent"}</span>
           <span>{formatTime(spotifyData.duration || 0)}</span>
         </div>
       </div>

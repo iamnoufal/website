@@ -195,9 +195,10 @@ All pages use `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` for consistent horizontal
 - Only 2 files: `src/utils/spotify.ts` (server action with auth + API calls) and `src/components/life/SpotifyWidget.tsx` (receives SSR-preloaded `initialData` from `src/app/life/page.tsx` via `force-dynamic`, with client refresh on track end)
 
 ### Google Sheets & Life Page (`src/utils/sheets.ts`, `src/app/life/page.tsx`)
-- Editorial flow: `OfflineMode.exe` opening (no section jump-link nav) -> `01 / Right now` (Madurai/Karur cadence + preloaded `SpotifyWidget`) -> `02 / On the map` (`TravelAtlas`) -> `03 / Off the clock` (`ReadsAndWatches`), with `Reveal` scroll/entrance animations
+- Editorial flow: `OfflineMode.exe` opening (no section jump-link nav) -> `01 / Right now` (Madurai/Karur cadence + preloaded `SpotifyWidget`) -> `02 / On the map` (`TravelAtlas`) -> `03 / On rotation` (`TopTracks`) -> `04 / Off the clock` (`ReadsAndWatches`), with `Reveal` scroll/entrance animations
 - `TravelAtlas`: Interactive India SVG map (`@svg-maps/india`) starting tightly focused on hometown Karur with clickable dotted route arcs and off-screen exit badges that smoothly zoom/pan `viewBox` to frame Karur ↔ destination (clicking an active route or Karur zooms back). Trip cards show only the latest date (`latestDate`) with no `Story` badge; the list scrolls naturally with the page while the left map stays sticky (`lg:sticky lg:top-20`). Clicking a story destination reveals a Ghost blog preview card (`TravelStory` fetched via `getPostBySlug` in `life/page.tsx`) floating over the bottom of the map without changing atlas height, linking to `/blog/[slug]`
-- `ReadsAndWatches`: Tabbed Cinema / Reading editorial list with hairline separators (no YouTube thumbnails on the page); Cinema **Trailer** links open YouTube directly in a new tab, Reading shows OpenLibrary covers with status, rating, and note
+- `TopTracks`: Split layout (`03 / On rotation`) showing the top 5 Spotify tracks (`getTopTracks("medium_term", 5)`) as hairline rows with rank, album art, artist · album, and external Spotify link (requires `user-top-read` scope)
+- `ReadsAndWatches`: Open stacked layout (`04 / Off the clock`, no card boxes) with a 3-column Cinema grid (`Trailer ↗` opening YouTube in a new tab) and a compact horizontal Reading strip below (OpenLibrary covers with status, rating, and note)
 
 ### Image Sources (next.config.ts remote patterns)
 - `digitalpress.fra1.cdn.digitaloceanspaces.com` — Ghost CMS images

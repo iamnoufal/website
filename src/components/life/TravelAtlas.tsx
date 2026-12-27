@@ -11,7 +11,6 @@ import {
   Clock,
   Compass,
   MapPin,
-  Navigation,
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -719,38 +718,36 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10"
           >
             <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-primary mb-3">
+              <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
                 02 / On the map
               </p>
               <div className="flex items-center gap-3.5">
-                <div className="h-10 w-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                  <Navigation className="text-primary h-4 w-4" />
-                </div>
                 <div>
                   <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                    Travel Atlas
+                    Places I've cached.
                   </h2>
-                  <p className="text-xs sm:text-sm font-mono text-text-muted mt-1">
-                    click any dotted route or city to zoom
+                  <p className="text-xs sm:text-sm text-text-muted mt-1">
+                    Every dot is a day away from the desk. Some were quick visits, some became
+                    stories.
                   </p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-              <span className="rounded-full bg-white/[0.04] border border-white/10 px-3 py-1.5">
+              <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
                 <strong className="font-semibold text-text-main">{resolvedLogs.length}</strong>{" "}
                 places
               </span>
-              <span className="rounded-full bg-white/[0.04] border border-white/10 px-3 py-1.5">
+              <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
                 <strong className="font-semibold text-text-main">{visitedStateIds.size}</strong>{" "}
                 states
               </span>
               {storiesCount > 0 && (
-                <span className="rounded-full bg-white/[0.04] border border-white/10 px-3 py-1.5">
+                <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
                   <strong className="font-semibold text-text-main">{storiesCount}</strong>{" "}
                   {storiesCount === 1 ? "story" : "stories"}
                 </span>
@@ -786,7 +783,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
               {/* SVG Canvas - Fits full width of parent container */}
               <div
                 ref={mapViewportRef}
-                className="relative w-full aspect-[6/5] rounded-xl bg-background/40 border border-white/5 overflow-hidden"
+                className="relative w-full aspect-6/5 rounded-xl bg-background/40 border border-white/5 overflow-hidden"
               >
                 {/* Subtle background radial glow */}
                 <div
@@ -1163,7 +1160,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                                 )}
                               </div>
 
-                              <span className="text-xs font-mono text-text-muted shrink-0">
+                              <span className="text-xs tabular-nums text-text-muted shrink-0">
                                 {log.latestDate}
                               </span>
                             </button>
