@@ -105,7 +105,7 @@ const projects = [
   {
     title: "This Website",
     description:
-      "The thing you're looking at. Built with Next.js 16, Tailwind CSS, and Framer Motion. Powered by Ghost for the blog and Spotify API for the vibes.",
+      "The thing you're looking at. Built with Next.js 16, Tailwind CSS, and Framer Motion.",
     link: "https://github.com/iamnoufal/website",
     tech: ["Next.js", "TypeScript", "Tailwind CSS", "Framer Motion"],
   },
@@ -119,14 +119,14 @@ const projects = [
   {
     title: "IITM BS Elections",
     description:
-      "Student election website built for the IIT Madras BS Degree WebOps team, handling authentication, voting, and election data with React and Firebase.",
+      "Student election website built for the IIT Madras BS Degree students elections, handling authentication, voting, and election data with React and Firebase.",
     link: "#",
     tech: ["React", "Redux", "Bootstrap", "Firebase"],
   },
   {
     title: "Certify",
     description:
-      "Certificate generation and verification backend API for IITM BS (POD), with QR-based verification, PDF rendering, and Google Cloud storage.",
+      "Certificate generation and verification backend API for IIT Madras BS Degree students, with QR-based verification, PDF rendering, and Google Cloud storage.",
     link: "#",
     tech: ["Python", "FastAPI", "Firestore", "GCP"],
   },
