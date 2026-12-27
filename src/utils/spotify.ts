@@ -39,7 +39,7 @@ const getAccessToken = async (): Promise<string> => {
         },
         body: new URLSearchParams({
           grant_type: "refresh_token",
-          refresh_token: process.env.SPOTIFY_REFRESH_TOKEN_1 || "",
+          refresh_token: process.env.SPOTIFY_REFRESH_TOKEN_! || "",
         }),
         cache: "no-store",
       });
