@@ -46,7 +46,7 @@ export default function TopTracks({ tracks }: TopTracksProps) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Listen to ${track.title} by ${track.artist} on Spotify`}
-              className="group py-4 flex items-center gap-4 hover:bg-white/[0.02] transition-colors"
+              className="group py-4 flex items-center gap-4"
             >
               <span className="tabular-nums text-xs text-text-muted/60 w-5 shrink-0">
                 {String(idx + 1).padStart(2, "0")}
