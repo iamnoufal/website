@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import ReadsAndWatches from "@/components/life/ReadsAndWatches";
 import Reveal from "@/components/life/Reveal";
 import SpotifyWidget from "@/components/life/SpotifyWidget";
+import TopTracks from "@/components/life/TopTracks";
 import TravelAtlas from "@/components/life/TravelAtlas";
 import { getPostBySlug } from "@/utils/ghost";
 import { getLibrary, getRecentMovies, getTravelLogs } from "@/utils/sheets";
 import { SITE_URL } from "@/utils/site";
-import { getCurrentlyPlaying } from "@/utils/spotify";
+import { getCurrentlyPlaying, getTopTracks } from "@/utils/spotify";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +36,14 @@ function extractBlogSlug(link?: string): string | null {
 }
 
 export default async function LifePage() {
-  const [{ logs: travelLogs, currentLocation }, movies, books, spotifyData] = await Promise.all([
-    getTravelLogs(),
-    getRecentMovies(),
-    getLibrary(),
-    getCurrentlyPlaying().catch(() => null),
-  ]);
+  const [{ logs: travelLogs, currentLocation }, movies, books, spotifyData, topTracks] =
+    await Promise.all([
+      getTravelLogs(),
+      getRecentMovies(),
+      getLibrary(),
+      getCurrentlyPlaying().catch(() => null),
+      getTopTracks("medium_term", 6).catch(() => []),
+    ]);
 
   const uniqueSlugs = Array.from(
     new Set(
@@ -120,7 +123,7 @@ export default async function LifePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <Reveal className="lg:col-span-7 space-y-6">
               <div>
-                <p className="font-mono text-xs uppercase tracking-widest text-primary mb-3">
+                <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
                   01 / Right now
                 </p>
                 <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
@@ -152,6 +155,8 @@ export default async function LifePage() {
           currentLocation={currentLocation}
           storiesBySlug={storiesBySlug}
         />
+
+        <TopTracks tracks={topTracks} />
 
         <ReadsAndWatches movies={movies} books={books} />
       </div>

@@ -31,6 +31,15 @@ interface SpotifyData {
   preview: string;
 }
 
+interface SpotifyTopTrack {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  album_art: string;
+  url: string;
+}
+
 interface FlowData {
   title: string;
   description: string;
