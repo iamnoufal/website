@@ -712,10 +712,12 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     return clusters;
   }, [mapPins, cameraBounds, hometownPin, mapWidthPx]);
 
-  const cameraLabel =
-    cameraMode === "route" && selectedLocation.toLowerCase() !== "karur"
-      ? `Karur → ${selectedLocation}`
-      : "Karur · Primary Focus";
+  const isRouteView =
+    cameraMode === "route" &&
+    Boolean(selectedEntry?.pin) &&
+    selectedLocation.toLowerCase() !== "karur";
+
+  const cameraLabel = isRouteView ? `Karur → ${selectedLocation}` : "Karur · Primary Focus";
 
   return (
     <section id="travel-atlas" className="py-24 sm:py-32 scroll-mt-24">
@@ -815,7 +817,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                   preserveAspectRatio="xMidYMid meet"
                   role="img"
                   aria-label={
-                    cameraMode === "route" && selectedLocation.toLowerCase() !== "karur"
+                    isRouteView
                       ? `Interactive travel map showing route from Karur to ${selectedLocation}`
                       : "Interactive travel map centered on Karur"
                   }
