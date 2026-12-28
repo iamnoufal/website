@@ -14,12 +14,8 @@ export default function ReadsAndWatches({ movies, books }: ReadsAndWatchesProps)
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
 
   const orderedBooks = useMemo(() => {
-    if (!books.length) return [];
-    const readingIndex = books.findIndex((b) => b.status?.toLowerCase().includes("reading"));
-    if (readingIndex <= 0) return books;
-    const copy = [...books];
-    const [active] = copy.splice(readingIndex, 1);
-    return [active, ...copy];
+    const isReading = (b: Book) => Boolean(b.status?.toLowerCase().includes("reading"));
+    return [...books].sort((a, b) => Number(isReading(b)) - Number(isReading(a)));
   }, [books]);
 
   if (!movies.length && !books.length) return null;
