@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Compass,
   MapPin,
 } from "lucide-react";
 import Image from "next/image";
@@ -717,8 +716,6 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     Boolean(selectedEntry?.pin) &&
     selectedLocation.toLowerCase() !== "karur";
 
-  const cameraLabel = isRouteView ? `Karur → ${selectedLocation}` : "Karur · Primary Focus";
-
   return (
     <section id="travel-atlas" className="py-24 sm:py-32 scroll-mt-24">
       <div
@@ -790,14 +787,6 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
               ref={mapCardRef}
               className="lg:col-span-7 rounded-2xl bg-surface/50 border border-white/10 backdrop-blur-md p-3 sm:p-5 relative overflow-hidden"
             >
-              {/* Map Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-3 sm:mb-4 relative z-10">
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-text-muted">
-                  <Compass className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-white font-medium">{cameraLabel}</span>
-                </div>
-              </div>
-
               {/* SVG Canvas - Fits full width of parent container */}
               <div
                 ref={mapViewportRef}
