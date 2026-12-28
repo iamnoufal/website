@@ -351,10 +351,28 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     return firstMapped?.location || resolvedLogs[0]?.location || "Karur";
   }, [resolvedLogs, currentLocation.location]);
 
+  const hometownPin = BASE_ANCHORS[0];
+
+  const initialCamera = useMemo<{ mode: "focus" | "route"; bounds: MapBounds }>(() => {
+    const selectedPin = resolvedLogs.find(
+      (l) => l.location.toLowerCase() === initialSelected.toLowerCase(),
+    )?.pin;
+
+    if (
+      initialSelected.toLowerCase() !== "karur" &&
+      selectedPin &&
+      !isPointInBounds(selectedPin.x, selectedPin.y, KARUR_FOCUS_BOUNDS, 2)
+    ) {
+      return { mode: "route", bounds: fitRouteBounds(hometownPin, selectedPin) };
+    }
+
+    return { mode: "focus", bounds: KARUR_FOCUS_BOUNDS };
+  }, [resolvedLogs, initialSelected, hometownPin]);
+
   const [selectedLocation, setSelectedLocation] = useState<string>(initialSelected);
   const [hoveredLocation, setHoveredLocation] = useState<string | null>(null);
-  const [cameraMode, setCameraMode] = useState<"focus" | "route">("focus");
-  const [cameraBounds, setCameraBounds] = useState<MapBounds>(KARUR_FOCUS_BOUNDS);
+  const [cameraMode, setCameraMode] = useState<"focus" | "route">(initialCamera.mode);
+  const [cameraBounds, setCameraBounds] = useState<MapBounds>(initialCamera.bounds);
   const [showAllLogs, setShowAllLogs] = useState(false);
   const [mapWidthPx, setMapWidthPx] = useState<number>(612);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -367,7 +385,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   const stickyContentRef = useRef<HTMLDivElement>(null);
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const listInnerRef = useRef<HTMLDivElement>(null);
-  const boundsRef = useRef<MapBounds>(KARUR_FOCUS_BOUNDS);
+  const boundsRef = useRef<MapBounds>(initialCamera.bounds);
   boundsRef.current = cameraBounds;
   const listY = useMotionValue(0);
 
@@ -419,8 +437,6 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
-  const hometownPin = BASE_ANCHORS[0];
 
   const targetBounds = useMemo<MapBounds>(() => {
     if (cameraMode === "focus") return KARUR_FOCUS_BOUNDS;
@@ -798,7 +814,11 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                   viewBox={activeViewBox}
                   preserveAspectRatio="xMidYMid meet"
                   role="img"
-                  aria-label="Interactive travel map centered on Karur"
+                  aria-label={
+                    cameraMode === "route" && selectedLocation.toLowerCase() !== "karur"
+                      ? `Interactive travel map showing route from Karur to ${selectedLocation}`
+                      : "Interactive travel map centered on Karur"
+                  }
                   className="w-full h-full block"
                 >
                   {/* States */}
