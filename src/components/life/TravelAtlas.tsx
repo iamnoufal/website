@@ -613,10 +613,21 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
           Math.min(95, ((exitPt.y - cameraBounds.y) / cameraBounds.h) * 100),
         );
 
+        const dx = item.pin.x - exitPt.x;
+        const dy = item.pin.y - exitPt.y;
+        const dist = Math.hypot(dx, dy);
+        const fallbackDx = item.pin.x - hometownPin.x;
+        const fallbackDy = item.pin.y - hometownPin.y;
+        const fallbackDist = Math.hypot(fallbackDx, fallbackDy) || 1;
+        const dirX = dist > 0.001 ? dx / dist : fallbackDx / fallbackDist;
+        const dirY = dist > 0.001 ? dy / dist : fallbackDy / fallbackDist;
+
         return {
           location: item.location,
           leftPct,
           topPct,
+          dirX,
+          dirY,
         };
       })
       .filter((b): b is NonNullable<typeof b> => b !== null);
@@ -626,9 +637,8 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     const pinClearancePct = (32 / heightPx) * 100;
 
     const getBadgeRect = (leftPct: number, topPct: number, locations: string[]) => {
-      const label =
-        locations.length > 1 ? `${locations[0]} +${locations.length - 1}` : locations[0];
-      const w = Math.max(64, label.length * 7.4 + 34);
+      const countLabel = String(locations.length);
+      const w = Math.max(41, countLabel.length * 7.5 + 34);
       const h = 26;
       const left = (leftPct / 100) * Math.max(0, widthPx - w);
       const top = (topPct / 100) * Math.max(0, heightPx - h);
@@ -649,6 +659,8 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
       locations: string[];
       leftPct: number;
       topPct: number;
+      dirXSum: number;
+      dirYSum: number;
     }[] = [];
 
     for (const badge of rawBadges) {
@@ -674,11 +686,15 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
       );
       if (existing) {
         existing.locations.push(badge.location);
+        existing.dirXSum += badge.dirX;
+        existing.dirYSum += badge.dirY;
       } else {
         clusters.push({
           locations: [badge.location],
           leftPct: adjLeft,
           topPct: adjTop,
+          dirXSum: badge.dirX,
+          dirYSum: badge.dirY,
         });
       }
     }
@@ -700,6 +716,8 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
           );
           if (rectsOverlap(rectA, rectB)) {
             clusters[i].locations.push(...clusters[j].locations);
+            clusters[i].dirXSum += clusters[j].dirXSum;
+            clusters[i].dirYSum += clusters[j].dirYSum;
             clusters.splice(j, 1);
             merged = true;
             break;
@@ -709,7 +727,12 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
       }
     }
 
-    return clusters;
+    return clusters.map((cluster) => ({
+      locations: cluster.locations,
+      leftPct: cluster.leftPct,
+      topPct: cluster.topPct,
+      angleDeg: Math.round((Math.atan2(cluster.dirYSum, cluster.dirXSum) * 180) / Math.PI),
+    }));
   }, [mapPins, cameraBounds, hometownPin, mapWidthPx]);
 
   const isRouteView =
@@ -1074,7 +1097,6 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                 {offscreenRouteExitBadges.map((cluster) => {
                   const primary = cluster.locations[0];
                   const extraCount = cluster.locations.length - 1;
-                  const label = extraCount > 0 ? `${primary} +${extraCount}` : primary;
 
                   return (
                     <button
@@ -1087,18 +1109,23 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                       onBlur={() => setHoveredLocation(null)}
                       aria-label={
                         extraCount > 0
-                          ? `Zoom out to view ${cluster.locations.length} routes including ${primary}`
+                          ? `Zoom out to view ${cluster.locations.length} hidden places including ${primary}`
                           : `Zoom out to view route from Karur to ${primary}`
                       }
+                      title={cluster.locations.join(", ")}
                       style={{
                         left: `${cluster.leftPct}%`,
                         top: `${cluster.topPct}%`,
                         transform: `translate(-${cluster.leftPct}%, -${cluster.topPct}%)`,
                       }}
-                      className="absolute z-30 rounded-full bg-surface/90 hover:bg-primary border border-primary/40 hover:border-primary px-2.5 py-1 text-xs font-semibold text-primary hover:text-background shadow-lg backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1"
+                      className="absolute z-30 rounded-full bg-surface/90 hover:bg-primary border border-primary/40 hover:border-primary px-2 py-1 text-xs font-semibold tabular-nums text-primary hover:text-background shadow-lg backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1"
                     >
-                      <span>{label}</span>
-                      <ArrowUpRight className="h-3 w-3 shrink-0" />
+                      <span>{cluster.locations.length}</span>
+                      <ArrowRight
+                        className="h-3 w-3 shrink-0"
+                        style={{ transform: `rotate(${cluster.angleDeg}deg)` }}
+                        aria-hidden="true"
+                      />
                     </button>
                   );
                 })}
