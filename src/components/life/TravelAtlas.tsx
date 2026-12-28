@@ -1109,7 +1109,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                       onBlur={() => setHoveredLocation(null)}
                       aria-label={
                         extraCount > 0
-                          ? `Zoom out to view ${cluster.locations.length} hidden places including ${primary}`
+                          ? `Zoom out to view ${cluster.locations.length} hidden places: ${cluster.locations.join(", ")}`
                           : `Zoom out to view route from Karur to ${primary}`
                       }
                       title={cluster.locations.join(", ")}
