@@ -140,7 +140,7 @@ export default function ReadsAndWatches({ movies, books }: ReadsAndWatchesProps)
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       {book.status && (
-                        <span className="text-[11px] font-medium uppercase tracking-wider text-text-muted/80">
+                        <span className="text-xs font-medium lowercase text-text-muted/80">
                           {book.status}
                         </span>
                       )}
