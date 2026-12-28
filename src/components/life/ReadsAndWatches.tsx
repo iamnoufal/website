@@ -140,7 +140,13 @@ export default function ReadsAndWatches({ movies, books }: ReadsAndWatchesProps)
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       {book.status && (
-                        <span className="text-xs font-medium lowercase text-text-muted/80">
+                        <span
+                          className={
+                            book.status.toLowerCase().includes("reading")
+                              ? "inline-flex items-center rounded-full border border-primary/40 px-2.5 py-0.5 text-xs font-medium lowercase text-primary"
+                              : "text-xs font-medium lowercase text-text-muted/80"
+                          }
+                        >
                           {book.status}
                         </span>
                       )}
