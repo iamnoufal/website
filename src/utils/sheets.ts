@@ -285,14 +285,17 @@ export async function getLibrary(): Promise<Book[]> {
 
   const rows = await fetchSheetCsv(gid);
   return rows
-    .map((cols) => ({
-      title: cols[0] || "",
-      author: cols[1] || "",
-      cover: cols[2] || "",
-      rating: Number.parseInt(cols[3] || "0", 10) || 0,
-      status: cols[4] || undefined,
-      note: cols[5] || undefined,
-    }))
+    .map((cols) => {
+      const rating = Number.parseInt(cols[3] || "0", 10) || 0;
+      return {
+        title: cols[0] || "",
+        author: cols[1] || "",
+        cover: cols[2] || "",
+        rating,
+        status: cols[4] || (rating <= 0 ? "reading now" : undefined),
+        note: cols[5] || undefined,
+      };
+    })
     .filter((b) => b.title);
 }
 

@@ -14,12 +14,8 @@ export default function ReadsAndWatches({ movies, books }: ReadsAndWatchesProps)
   const [failedCovers, setFailedCovers] = useState<Record<string, boolean>>({});
 
   const orderedBooks = useMemo(() => {
-    if (!books.length) return [];
-    const readingIndex = books.findIndex((b) => b.status?.toLowerCase().includes("reading"));
-    if (readingIndex <= 0) return books;
-    const copy = [...books];
-    const [active] = copy.splice(readingIndex, 1);
-    return [active, ...copy];
+    const isReading = (b: Book) => Boolean(b.status?.toLowerCase().includes("reading"));
+    return [...books].sort((a, b) => Number(isReading(b)) - Number(isReading(a)));
   }, [books]);
 
   if (!movies.length && !books.length) return null;
@@ -140,7 +136,13 @@ export default function ReadsAndWatches({ movies, books }: ReadsAndWatchesProps)
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       {book.status && (
-                        <span className="text-[11px] font-medium uppercase tracking-wider text-text-muted/80">
+                        <span
+                          className={`text-xs font-medium lowercase ${
+                            book.status.toLowerCase().includes("reading")
+                              ? "text-primary"
+                              : "text-text-muted/80"
+                          }`}
+                        >
                           {book.status}
                         </span>
                       )}
