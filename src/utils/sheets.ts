@@ -292,7 +292,7 @@ export async function getLibrary(): Promise<Book[]> {
         author: cols[1] || "",
         cover: cols[2] || "",
         rating,
-        status: cols[4] || (rating <= 0 ? "Currently reading" : undefined),
+        status: cols[4] || (rating <= 0 ? "reading now" : undefined),
         note: cols[5] || undefined,
       };
     })
