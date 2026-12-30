@@ -38,6 +38,18 @@ const ALL_INDIA_BOUNDS: MapBounds = {
   h: 716,
 };
 const INITIAL_VISIBLE_COUNT = 5;
+const DESKTOP_STICKY_TOP = 96;
+const MOBILE_STICKY_TOP = 64;
+const MOBILE_GAP_PX = 16;
+const MOBILE_BOTTOM_PAD_PX = 16;
+const MIN_MOBILE_LIST_HEIGHT_PX = 210;
+
+interface PendingScroll {
+  location: string;
+  source: "map" | "list";
+  seq: number;
+  delayMs?: number;
+}
 
 const BASE_ANCHORS = [
   {
@@ -375,15 +387,18 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   const [showAllLogs, setShowAllLogs] = useState(false);
   const [mapWidthPx, setMapWidthPx] = useState<number>(612);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [viewportHeightPx, setViewportHeightPx] = useState<number>(0);
   const [mapHeightPx, setMapHeightPx] = useState<number>(0);
-  const [stickyHeightPx, setStickyHeightPx] = useState<number>(0);
   const [listContentHeightPx, setListContentHeightPx] = useState<number>(0);
+  const [pendingScroll, setPendingScroll] = useState<PendingScroll | null>(null);
 
   const mapViewportRef = useRef<HTMLDivElement>(null);
   const mapCardRef = useRef<HTMLDivElement>(null);
   const stickyContentRef = useRef<HTMLDivElement>(null);
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const listInnerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const scrollSeqRef = useRef(0);
   const boundsRef = useRef<MapBounds>(initialCamera.bounds);
   boundsRef.current = cameraBounds;
   const listY = useMotionValue(0);
@@ -397,19 +412,37 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   }, []);
 
   useEffect(() => {
+    let lastWidth = window.innerWidth;
+    let lastHeight = window.innerHeight;
+    setViewportHeightPx(lastHeight);
+
+    const handleResize = () => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      if (nextWidth !== lastWidth || Math.abs(nextHeight - lastHeight) > 120) {
+        lastWidth = nextWidth;
+        lastHeight = nextHeight;
+        setViewportHeightPx(nextHeight);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("orientationchange", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+    };
+  }, []);
+
+  useEffect(() => {
     const mapCard = mapCardRef.current;
-    const stickyContent = stickyContentRef.current;
     const listInner = listInnerRef.current;
-    if (!mapCard && !stickyContent && !listInner) return;
+    if (!mapCard && !listInner) return;
 
     const update = () => {
       if (mapCard) {
         const h = mapCard.getBoundingClientRect().height;
         if (h > 0) setMapHeightPx(h);
-      }
-      if (stickyContent) {
-        const h = stickyContent.getBoundingClientRect().height;
-        if (h > 0) setStickyHeightPx(h);
       }
       if (listInner) {
         setListContentHeightPx(listInner.scrollHeight);
@@ -419,7 +452,6 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     update();
     const observer = new ResizeObserver(update);
     if (mapCard) observer.observe(mapCard);
-    if (stickyContent) observer.observe(stickyContent);
     if (listInner) observer.observe(listInner);
     return () => observer.disconnect();
   }, []);
@@ -493,15 +525,25 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   );
 
   const selectedStateId = selectedEntry?.pin?.stateId;
-  const selectedStoryLink = selectedEntry?.visits.find((v) => v.link)?.link;
-  const selectedSlug = normalizeSlug(selectedStoryLink);
-  const selectedStory = selectedSlug ? storiesBySlug[selectedSlug] : undefined;
 
   const storiesCount = useMemo(
     () =>
       resolvedLogs.reduce((acc, log) => acc + log.visits.filter((v) => Boolean(v.link)).length, 0),
     [resolvedLogs],
   );
+
+  const mobileListWindowHeightPx =
+    !isDesktop && viewportHeightPx > 0 && mapHeightPx > 0
+      ? viewportHeightPx - MOBILE_STICKY_TOP - mapHeightPx - MOBILE_GAP_PX - MOBILE_BOTTOM_PAD_PX
+      : 0;
+
+  const isMobileSticky = !isDesktop && mobileListWindowHeightPx >= MIN_MOBILE_LIST_HEIGHT_PX;
+  const stickyActive = isDesktop || isMobileSticky;
+  const stickyTopPx = isDesktop ? DESKTOP_STICKY_TOP : MOBILE_STICKY_TOP;
+  const listWindowHeightPx = isDesktop ? mapHeightPx : mobileListWindowHeightPx;
+  const stickyBoxHeightPx = isDesktop
+    ? mapHeightPx
+    : mapHeightPx + MOBILE_GAP_PX + mobileListWindowHeightPx;
 
   const collapsedCount =
     isDesktop && mapHeightPx > 0
@@ -511,22 +553,21 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   const visibleLogs = showAllLogs ? resolvedLogs : resolvedLogs.slice(0, collapsedCount);
 
   const overflowPx =
-    isDesktop && showAllLogs && mapHeightPx > 0
-      ? Math.max(0, listContentHeightPx - mapHeightPx)
+    stickyActive && listWindowHeightPx > 0
+      ? Math.max(0, listContentHeightPx - listWindowHeightPx)
       : 0;
 
   useEffect(() => {
-    if (!isDesktop || !showAllLogs || overflowPx <= 0) {
+    if (!stickyActive || overflowPx <= 0) {
       listY.set(0);
       return;
     }
 
-    const STICKY_TOP = 96;
     const updateListY = () => {
       const track = scrollTrackRef.current;
       if (!track) return;
       const rect = track.getBoundingClientRect();
-      const scrolled = Math.max(0, Math.min(overflowPx, STICKY_TOP - rect.top));
+      const scrolled = Math.max(0, Math.min(overflowPx, stickyTopPx - rect.top));
       listY.set(-scrolled);
     };
 
@@ -537,7 +578,90 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
       window.removeEventListener("scroll", updateListY);
       window.removeEventListener("resize", updateListY);
     };
-  }, [isDesktop, showAllLogs, overflowPx, listY]);
+  }, [stickyActive, overflowPx, stickyTopPx, listY]);
+
+  useEffect(() => {
+    if (!pendingScroll) return;
+    if (pendingScroll.delayMs && pendingScroll.delayMs > 0) {
+      const targetSeq = pendingScroll.seq;
+      const timerId = window.setTimeout(() => {
+        setPendingScroll((curr) =>
+          curr && curr.seq === targetSeq ? { ...curr, delayMs: 0 } : curr,
+        );
+      }, pendingScroll.delayMs);
+      return () => window.clearTimeout(timerId);
+    }
+
+    const key = pendingScroll.location.toLowerCase();
+    const cardEl = cardRefs.current.get(key);
+    if (!cardEl) return;
+
+    if (stickyActive) {
+      const track = scrollTrackRef.current;
+      const listInner = listInnerRef.current;
+      if (!track || !listInner || listWindowHeightPx <= 0) return;
+
+      const liveOverflow = Math.max(0, listInner.scrollHeight - listWindowHeightPx);
+      if (Math.abs(liveOverflow - overflowPx) > 4) return;
+
+      const rafId = requestAnimationFrame(() => {
+        const innerRect = listInner.getBoundingClientRect();
+        const cardRect = cardEl.getBoundingClientRect();
+        const cardTop = cardRect.top - innerRect.top;
+        const currentScrolled = Math.max(
+          0,
+          Math.min(liveOverflow, stickyTopPx - track.getBoundingClientRect().top),
+        );
+        const hasStory = Boolean(
+          resolvedLogs
+            .find((l) => l.location.toLowerCase() === key)
+            ?.visits.some((v) => Boolean(v.link)),
+        );
+        const estimatedCardBottom =
+          cardTop + cardRect.height + (pendingScroll.source === "list" && hasStory ? 104 : 0);
+
+        if (
+          pendingScroll.source === "list" &&
+          cardTop >= currentScrolled + 4 &&
+          estimatedCardBottom <= currentScrolled + listWindowHeightPx - 4
+        ) {
+          setPendingScroll(null);
+          return;
+        }
+
+        if (liveOverflow === 0) {
+          if (cardRect.top >= stickyTopPx && cardRect.bottom <= window.innerHeight - 16) {
+            setPendingScroll(null);
+            return;
+          }
+        }
+
+        const desiredScrolled = Math.max(0, Math.min(liveOverflow, cardTop - 8));
+        const targetPageY =
+          window.scrollY + track.getBoundingClientRect().top - stickyTopPx + desiredScrolled;
+
+        window.__lenis?.resize();
+        if (window.__lenis) {
+          window.__lenis.scrollTo(targetPageY, { duration: 0.6 });
+        } else {
+          window.scrollTo({ top: targetPageY, behavior: "smooth" });
+        }
+        setPendingScroll(null);
+      });
+
+      return () => cancelAnimationFrame(rafId);
+    }
+
+    if (pendingScroll.source === "map") {
+      const rafId = requestAnimationFrame(() => {
+        cardEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        setPendingScroll(null);
+      });
+      return () => cancelAnimationFrame(rafId);
+    }
+
+    setPendingScroll(null);
+  }, [pendingScroll, stickyActive, listWindowHeightPx, overflowPx, stickyTopPx, resolvedLogs]);
 
   const handleToggleLogs = () => {
     if (showAllLogs) {
@@ -555,23 +679,59 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   const zoomScale = cameraBounds.w / Math.max(mapWidthPx, 280);
   const activeViewBox = `${cameraBounds.x.toFixed(2)} ${cameraBounds.y.toFixed(2)} ${cameraBounds.w.toFixed(2)} ${cameraBounds.h.toFixed(2)}`;
 
-  const handleFocusKarur = () => {
-    const hometown = resolvedLogs.find((l) => l.location.toLowerCase() === "karur");
-    setSelectedLocation(hometown?.location || "Karur");
-    setCameraMode("focus");
+  const queueScrollToCity = (location: string, source: "map" | "list") => {
+    const targetIdx = resolvedLogs.findIndex(
+      (l) => l.location.toLowerCase() === location.toLowerCase(),
+    );
+    if (targetIdx === -1) return;
+    if (targetIdx >= collapsedCount && !showAllLogs) {
+      setShowAllLogs(true);
+    }
+    const prevIdx = resolvedLogs.findIndex(
+      (l) => l.location.toLowerCase() === selectedLocation.toLowerCase(),
+    );
+    const prevHasStory =
+      prevIdx !== -1 &&
+      prevIdx < targetIdx &&
+      resolvedLogs[prevIdx].visits.some((v) => Boolean(v.link));
+
+    scrollSeqRef.current += 1;
+    setPendingScroll({
+      location,
+      source,
+      seq: scrollSeqRef.current,
+      delayMs: prevHasStory ? 220 : 0,
+    });
   };
 
-  const handleSelectLocation = (location: string) => {
+  const handleFocusKarur = (source: "map" | "list" = "map") => {
+    const hometown = resolvedLogs.find((l) => l.location.toLowerCase() === "karur");
+    const target = hometown?.location || "Karur";
+    setSelectedLocation(target);
+    setCameraMode("focus");
+    queueScrollToCity(target, source);
+  };
+
+  const handleSelectLocation = (location: string, source: "map" | "list" = "map") => {
     if (location.toLowerCase() === "karur") {
-      handleFocusKarur();
+      handleFocusKarur(source);
       return;
     }
     if (cameraMode === "route" && selectedLocation.toLowerCase() === location.toLowerCase()) {
-      handleFocusKarur();
+      handleFocusKarur(source);
       return;
     }
     setSelectedLocation(location);
     setCameraMode("route");
+
+    const hasStory = Boolean(
+      resolvedLogs
+        .find((l) => l.location.toLowerCase() === location.toLowerCase())
+        ?.visits.some((v) => Boolean(v.link)),
+    );
+    if (source === "map" || hasStory) {
+      queueScrollToCity(location, source);
+    }
   };
 
   const mapPins = useMemo(() => {
@@ -741,58 +901,59 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
 
   return (
     <section id="travel-atlas" className="py-24 sm:py-32 scroll-mt-24">
+      {/* Section Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10"
+      >
+        <div>
+          <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
+            02 / On the map
+          </p>
+          <div className="flex items-center gap-3.5">
+            <div>
+              <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Places I've cached.
+              </h2>
+              <p className="text-xs sm:text-sm text-text-muted mt-1">
+                Every dot is a day away from the desk. Some were quick visits, some became stories.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
+            <strong className="font-semibold text-text-main">{resolvedLogs.length}</strong> places
+          </span>
+          <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
+            <strong className="font-semibold text-text-main">{visitedStateIds.size}</strong> states
+          </span>
+          {storiesCount > 0 && (
+            <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
+              <strong className="font-semibold text-text-main">{storiesCount}</strong>{" "}
+              {storiesCount === 1 ? "story" : "stories"}
+            </span>
+          )}
+        </div>
+      </motion.div>
+
       <div
         ref={scrollTrackRef}
         style={
-          overflowPx > 0
-            ? { height: `${(stickyHeightPx || mapHeightPx) + overflowPx}px` }
+          stickyActive && overflowPx > 0
+            ? { height: `${stickyBoxHeightPx + overflowPx}px` }
             : undefined
         }
       >
-        <div ref={stickyContentRef} className={overflowPx > 0 ? "lg:sticky lg:top-24" : undefined}>
-          {/* Section Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10"
-          >
-            <div>
-              <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
-                02 / On the map
-              </p>
-              <div className="flex items-center gap-3.5">
-                <div>
-                  <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                    Places I've cached.
-                  </h2>
-                  <p className="text-xs sm:text-sm text-text-muted mt-1">
-                    Every dot is a day away from the desk. Some were quick visits, some became
-                    stories.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-              <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
-                <strong className="font-semibold text-text-main">{resolvedLogs.length}</strong>{" "}
-                places
-              </span>
-              <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
-                <strong className="font-semibold text-text-main">{visitedStateIds.size}</strong>{" "}
-                states
-              </span>
-              {storiesCount > 0 && (
-                <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
-                  <strong className="font-semibold text-text-main">{storiesCount}</strong>{" "}
-                  {storiesCount === 1 ? "story" : "stories"}
-                </span>
-              )}
-            </div>
-          </motion.div>
-
+        <div
+          ref={stickyContentRef}
+          style={stickyActive && overflowPx > 0 ? { top: `${stickyTopPx}px` } : undefined}
+          className={stickyActive && overflowPx > 0 ? "sticky" : undefined}
+        >
           {/* Split Atlas */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -803,7 +964,9 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
               delay: 0.08,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start lg:items-stretch"
+            className={`grid grid-cols-1 lg:grid-cols-12 ${
+              isMobileSticky ? "gap-4" : "gap-8"
+            } lg:gap-10 items-start lg:items-stretch`}
           >
             {/* Left: Interactive India SVG Map */}
             <div
@@ -1118,34 +1281,20 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                     </button>
                   );
                 })}
-                {/* Story Preview Card overlay pinned to bottom of map so atlas height never changes */}
-                <AnimatePresence>
-                  {selectedEntry && selectedStoryLink && (
-                    <motion.div
-                      key={selectedEntry.location}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      transition={{ duration: 0.22 }}
-                      className="hidden lg:block absolute inset-x-3 bottom-3 z-40"
-                    >
-                      <DestinationStoryCard
-                        location={selectedEntry.location}
-                        storyLink={selectedStoryLink}
-                        story={selectedStory}
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </div>
             </div>
 
             {/* Right: Trip Log Cards */}
             <div className="lg:col-span-5 lg:relative min-w-0">
-              <div className="lg:absolute lg:inset-0 lg:overflow-hidden">
+              <div
+                style={isMobileSticky ? { height: `${mobileListWindowHeightPx}px` } : undefined}
+                className={
+                  isMobileSticky ? "overflow-hidden" : "lg:absolute lg:inset-0 lg:overflow-hidden"
+                }
+              >
                 <motion.div
                   ref={listInnerRef}
-                  style={{ y: isDesktop ? listY : 0 }}
+                  style={{ y: stickyActive ? listY : 0 }}
                   className={`space-y-3 ${
                     !showAllLogs && resolvedLogs.length > collapsedCount
                       ? "lg:min-h-full lg:flex lg:flex-col"
@@ -1166,10 +1315,18 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                         const storyLink = log.visits.find((v) => v.link)?.link;
                         const slug = normalizeSlug(storyLink);
                         const story = slug ? storiesBySlug[slug] : undefined;
+                        const key = log.location.toLowerCase();
 
                         return (
                           <div
                             key={log.location}
+                            ref={(el) => {
+                              if (el) {
+                                cardRefs.current.set(key, el);
+                              } else {
+                                cardRefs.current.delete(key);
+                              }
+                            }}
                             className={`rounded-2xl border transition-all duration-200 ${
                               isSelected
                                 ? "bg-surface/85 border-primary/40 shadow-[0_0_24px_rgba(79,255,176,0.08)]"
@@ -1178,7 +1335,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                           >
                             <button
                               type="button"
-                              onClick={() => handleSelectLocation(log.location)}
+                              onClick={() => handleSelectLocation(log.location, "list")}
                               aria-pressed={isSelected}
                               className="w-full text-left p-4 flex items-center justify-between gap-3 cursor-pointer"
                             >
@@ -1203,7 +1360,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                               </span>
                             </button>
 
-                            {/* Mobile Story Card inline when clicked in list */}
+                            {/* Story Card inline when selected */}
                             <AnimatePresence>
                               {isSelected && storyLink && (
                                 <motion.div
@@ -1211,7 +1368,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
                                   animate={{ opacity: 1, height: "auto" }}
                                   exit={{ opacity: 0, height: 0 }}
                                   transition={{ duration: 0.2 }}
-                                  className="overflow-hidden lg:hidden"
+                                  className="overflow-hidden"
                                 >
                                   <div className="px-4 pb-4">
                                     <DestinationStoryCard
