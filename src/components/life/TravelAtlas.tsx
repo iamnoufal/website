@@ -382,11 +382,13 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   const [mapWidthPx, setMapWidthPx] = useState<number>(612);
   const [isDesktop, setIsDesktop] = useState(false);
   const [mapHeightPx, setMapHeightPx] = useState<number>(0);
+  const [stickyHeightPx, setStickyHeightPx] = useState<number>(0);
   const [listContentHeightPx, setListContentHeightPx] = useState<number>(0);
   const [pendingScroll, setPendingScroll] = useState<PendingScroll | null>(null);
 
   const mapViewportRef = useRef<HTMLDivElement>(null);
   const mapCardRef = useRef<HTMLDivElement>(null);
+  const stickyContentRef = useRef<HTMLDivElement>(null);
   const scrollTrackRef = useRef<HTMLDivElement>(null);
   const listInnerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -406,13 +408,18 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
   useEffect(() => {
     if (!isDesktop) return;
     const mapCard = mapCardRef.current;
+    const stickyContent = stickyContentRef.current;
     const listInner = listInnerRef.current;
-    if (!mapCard && !listInner) return;
+    if (!mapCard && !stickyContent && !listInner) return;
 
     const update = () => {
       if (mapCard) {
         const h = mapCard.getBoundingClientRect().height;
         if (h > 0) setMapHeightPx(h);
+      }
+      if (stickyContent) {
+        const h = stickyContent.getBoundingClientRect().height;
+        if (h > 0) setStickyHeightPx(h);
       }
       if (listInner) {
         setListContentHeightPx(listInner.scrollHeight);
@@ -422,6 +429,7 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
     update();
     const observer = new ResizeObserver(update);
     if (mapCard) observer.observe(mapCard);
+    if (stickyContent) observer.observe(stickyContent);
     if (listInner) observer.observe(listInner);
     return () => observer.disconnect();
   }, [isDesktop]);
@@ -863,64 +871,67 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
 
   return (
     <section id="travel-atlas" className="py-24 sm:py-32 scroll-mt-24">
-      {/* Section Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10"
-      >
-        <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
-            02 / On the map
-          </p>
-          <div className="flex items-center gap-3.5">
-            <div>
-              <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Places I've cached.
-              </h2>
-              <p className="text-xs sm:text-sm text-text-muted mt-1">
-                Every dot is a day away from the desk. Some were quick visits, some became stories.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-          <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
-            <strong className="font-semibold text-text-main">{resolvedLogs.length}</strong> places
-          </span>
-          <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
-            <strong className="font-semibold text-text-main">{visitedStateIds.size}</strong> states
-          </span>
-          {storiesCount > 0 && (
-            <button
-              type="button"
-              onClick={handleCycleStory}
-              className="rounded-full bg-primary/10 hover:bg-primary/20 border border-primary/25 hover:border-primary/45 px-3 py-1.5 text-text-muted hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
-              aria-label="Jump to next place with a blog story"
-            >
-              <BookText className="h-3 w-3 text-primary" aria-hidden="true" />
-              <span>
-                <strong className="font-semibold text-primary">{storiesCount}</strong>{" "}
-                {storiesCount === 1 ? "story" : "stories"}
-              </span>
-            </button>
-          )}
-        </div>
-      </motion.div>
-
-      {/* Split Atlas on Desktop, Map + Active Card on Mobile */}
       <div
         ref={scrollTrackRef}
         style={
-          isDesktop && overflowPx > 0 ? { height: `${mapHeightPx + overflowPx}px` } : undefined
+          isDesktop && overflowPx > 0
+            ? { height: `${(stickyHeightPx || mapHeightPx) + overflowPx}px` }
+            : undefined
         }
       >
         <div
+          ref={stickyContentRef}
           className={isDesktop && overflowPx > 0 ? "lg:sticky lg:top-24" : undefined}
         >
+          {/* Section Header */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10"
+          >
+            <div>
+              <p className="text-xs font-medium uppercase tracking-widest text-primary mb-3">
+                02 / On the map
+              </p>
+              <div className="flex items-center gap-3.5">
+                <div>
+                  <h2 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                    Places I've cached.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-text-muted mt-1">
+                    Every dot is a day away from the desk. Some were quick visits, some became
+                    stories.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
+                <strong className="font-semibold text-text-main">{resolvedLogs.length}</strong>{" "}
+                places
+              </span>
+              <span className="rounded-full bg-white/4 border border-white/10 px-3 py-1.5">
+                <strong className="font-semibold text-text-main">{visitedStateIds.size}</strong>{" "}
+                states
+              </span>
+              {storiesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleCycleStory}
+                  className="rounded-full bg-white/4 hover:bg-white/8 border border-white/10 hover:border-white/25 px-3 py-1.5 text-text-muted hover:text-white transition-colors cursor-pointer"
+                  aria-label="Jump to next place with a blog story"
+                >
+                  <strong className="font-semibold text-text-main">{storiesCount}</strong>{" "}
+                  {storiesCount === 1 ? "story" : "stories"}
+                </button>
+              )}
+            </div>
+          </motion.div>
+
+          {/* Split Atlas on Desktop, Map + Active Card on Mobile */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
