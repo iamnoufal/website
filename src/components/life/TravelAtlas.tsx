@@ -669,7 +669,12 @@ export default function TravelAtlas({ logs, currentLocation, storiesBySlug }: Tr
       listY.set(0);
       const section = document.getElementById("travel-atlas");
       if (section && section.getBoundingClientRect().top < -40) {
-        section.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (window.__lenis) {
+          window.__lenis.resize();
+          window.__lenis.scrollTo(section, { offset: -96, duration: 0.5 });
+        } else {
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
       return;
     }
